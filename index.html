@@ -3329,6 +3329,64 @@ XP('6.NS.C.8','word',
  (r,s)=>{const x=-r.int(1,8),y=r.int(1,8),x2=r.int(1,8);return XW(`On a grid, a robot moves from (${I(x)}, ${y}) to (${x2}, ${y}). Each unit is 1 foot. How far does the robot move?`,`${x2-x} feet`,'The y-values match. Count across the y-axis.',s)});
 XP('6.EE.A.1','word',
  (r,s)=>{const e=s?r.int(2,3):r.int(3,5);return XW(`A message is sent to 3 people. Each person sends it to 3 more people, and so on. Write the number of people in round ${e} as a power of 3, then find the value.`,`3<sup>${e}</sup> = ${3**e} people`,`Multiply 3 by itself ${e} times.`,s)});
+
+/* more stories and situations */
+XP('6.RP.A.3c','word',
+ (r,s)=>{const[it,N]=r.pick([['A video game',s?40:60],['A pair of sneakers',s?60:80],['A backpack',s?30:45],['A skateboard',s?50:120]]),p=s?r.pick([10,50]):r.pick([20,25,30]);return XW(`${it} costs $${N}. The sales tax is ${p}%. How much is the tax?`,`$${n2(p*N/100)}`,'Find 10% first by dividing by 10.',s)},
+ (r,s)=>{const N=s?r.pick([10,20,50]):r.pick([20,25,40,50]),k=s?N/r.pick([2,5,10]):r.int(1,N-1);return XW(`A class planted ${N} seeds and ${k} sprouted. What percent of the seeds sprouted?`,`${n2(k*100/N)}%`,`Write ${k} out of ${N} as a fraction out of 100.`,s)},
+ (r,s)=>{const p=s?r.pick([25,50]):r.pick([30,40,60,70]),N=s?r.int(2,8)*4:r.int(2,10)*10;return XW(`A phone battery is ${p}% charged. The phone can run for ${N} hours on a full charge. About how many hours can it run now?`,`${n2(p*N/100)} hours`,`Find ${p}% of ${N}.`,s)},
+ (r,s)=>{const sv=s?r.pick([5,10]):r.pick([6,9,12,15]),p=s?r.pick([10,50]):r.pick([20,25,30]);return XW(`A coupon saves $${sv}. That is ${p}% off the price of a jacket. What was the price of the jacket?`,`$${n2(sv*100/p)}`,`$${sv} is ${p}%. Find 100%.`,s)});
+XP('6.RP.A.3d','word',
+ (r,s)=>{const L=s?r.int(2,5):r.int(3,9);return XW(`A runner ran ${L} kilometers. How many meters is that?`,`${L*1000} meters`,'1 kilometer = 1,000 meters.',s)},
+ (r,s)=>{const g=s?r.int(2,4):r.int(3,8);return XW(`A fish tank holds ${g} gallons of water. How many quarts is that? (1 gallon = 4 quarts)`,`${g*4} quarts`,'Multiply by 4.',s)},
+ (r,s)=>{const ft=s?r.pick([6,9,12]):r.pick([15,21,27,36]);return XW(`A garden fence is ${ft} feet long. How many yards is that?`,`${ft/3} yards`,'3 feet = 1 yard. Divide by 3.',s)},
+ (r,s)=>{const d=s?r.int(2,4):r.int(3,8);return XW(`A camping trip lasts ${d} days. How many hours is that?`,`${d*24} hours`,'1 day = 24 hours.',s)});
+XP('6.NS.A.1','word',
+ (r,s)=>{const w=s?r.int(2,4):r.int(2,6),[n,d]=s?[1,2]:r.pick([[2,3],[3,4],[3,8]]);return XW(`A painter has ${w} gallons of paint. Each fence section needs ${F(n,d)} gallon. How many sections can be painted?`,`${fr(w*d,n)} sections`,`Find ${w} ÷ ${F(n,d)}.`,s)},
+ (r,s)=>{const[n,d]=s?r.pick([[1,2],[1,4]]):r.pick([[2,3],[3,4],[5,8]]),k=s?r.int(2,6):r.int(3,9);return XW(`A runner ran ${fr(n*k,d)} miles. Each lap is ${F(n,d)} mile. How many laps did the runner run?`,`${k} laps`,`Find ${fr(n*k,d)} ÷ ${F(n,d)}.`,s)},
+ (r,s)=>{const[a,b]=s?r.pick([[1,2],[3,4]]):r.pick([[2,3],[3,4],[5,6]]),k=s?2:r.pick([2,3,4]);return XW(`${fr(a,b)} of a pan of brownies is left. ${k} friends share it equally. What fraction of the whole pan does each friend get?`,fr(a,b*k),`Divide ${fr(a,b)} by ${k}.`,s)},
+ (r,s)=>{const[a,b,c,d]=s?r.pick([[3,4,1,4],[1,2,1,8]]):r.pick([[3,4,1,8],[2,3,1,6],[5,6,5,12]]);return XW(`A water jug holds ${F(a,b)} liter. Each cup holds ${F(c,d)} liter. How many cups can be filled?`,`${fr(a*d,b*c)} cups`,`Find ${F(a,b)} ÷ ${F(c,d)}.`,s)});
+XP('6.NS.B.2','word',
+ (r,s)=>{const k=s?r.pick([10,20,25]):r.int(15,40),q=s?r.int(10,30):r.int(30,90);return XW(`A printer prints ${k} pages each minute. How many minutes does it take to print ${(k*q).toLocaleString('en-US')} pages?`,`${q} minutes`,`Find ${k*q} ÷ ${k}.`,s)},
+ (r,s)=>{const k=s?r.pick([12,24]):r.int(16,48),q=s?r.int(10,30):r.int(20,70);return XW(`A school raised $${(k*q).toLocaleString('en-US')} by selling ${k} raffle baskets for the same price. What was the price of each basket?`,`$${q}`,`Find ${k*q} ÷ ${k}.`,s)},
+ (r,s)=>{const k=s?r.int(11,20):r.int(18,45),q=s?r.int(12,30):r.int(25,80),rm=r.int(1,k-1);return XW(`A factory makes ${(k*q+rm).toLocaleString('en-US')} cookies and packs ${k} in each box. How many full boxes does it make, and how many cookies are left?`,`${q} boxes, ${rm} left`,`Divide by ${k}.`,s)});
+XP('6.NS.B.3','word',
+ (r,s)=>{const a=s?r.int(10,40)+.5:r.int(10,60)+r.int(1,99)/100,b=s?r.int(5,20)+.25:r.int(5,40)+r.int(1,99)/100;return XW(`A hiker walked ${a} kilometers on Saturday and ${b} kilometers on Sunday. How far did the hiker walk in all?`,`${n2(a+b)} km`,'Line up the decimal points.',s)},
+ (r,s)=>{const p=s?r.pick([2.5,1.5,4.5]):r.pick([2.75,3.25,1.85]),k=s?r.int(2,4):r.int(3,8);return XW(`Bus tickets cost $${n2(p)} each. How much do ${k} tickets cost?`,money(Math.round(p*k*100)),`Multiply ${n2(p)} × ${k}.`,s)},
+ (r,s)=>{const h=s?r.int(10,30)+.5:r.int(30,80)+r.int(1,9)/10,g=s?r.int(1,6)+.5:r.int(2,9)+r.int(1,9)/10;return XW(`A plant was ${n2(h)} centimeters tall. It grew ${n2(g)} centimeters. How tall is it now?`,`${n2(h+g)} cm`,'Line up the decimal points.',s)},
+ (r,s)=>{const t=s?r.int(20,60):r.int(80,200),k=s?4:r.pick([3,6,8]);return XW(`A club spends $${t}.${s?'00':'40'} on ${k} pizzas. Each pizza costs the same. How much is each pizza?`,money(Math.round((t+(s?0:.4))*100/k)),`Divide by ${k}.`,s)});
+XP('6.NS.C.8','word',
+ (r,s)=>{const y=r.int(-6,6),a=-r.int(1,8),b=r.int(1,8);return XW(`On a city grid, the school is at (${I(a)}, ${I(y)}) and the pool is at (${b}, ${I(y)}). Each unit is 1 block. How far is the walk?`,`${b-a} blocks`,'Count from each point to the y-axis, then add.',s)},
+ (r,s)=>{const x=r.int(-6,6),a=r.int(1,8),b=-r.int(1,8);return XW(`A bird flies from (${I(x)}, ${a}) straight down to a fish at (${I(x)}, ${I(b)}). Each unit is 1 foot. How far does it fly?`,`${a-b} feet`,'Count from each point to the x-axis, then add.',s)},
+ (r,s)=>{const w=r.int(2,6),h=r.int(2,6);return XW(`A rectangle has corners at (${I(-w)}, ${h}), (${w}, ${h}), (${w}, ${I(-h)}), and (${I(-w)}, ${I(-h)}). What are its length and width?`,`${2*w} units by ${2*h} units`,'Find the distance between corners that share a coordinate.',s)},
+ (r,s)=>{const x=r.int(-8,-1),x2=r.int(1,8),y=r.int(-5,5);return XW(`A trail on a map goes from (${I(x)}, ${I(y)}) to (${x2}, ${I(y)}). Each unit is 2 miles. How long is the trail?`,`${2*(x2-x)} miles`,'Find the number of units, then multiply by 2.',s)});
+XP('6.EE.A.1','word',
+ (r,s)=>{const e=s?2:r.int(2,4),b=s?r.int(3,6):r.int(4,10);return XW(`A square rug is ${b} feet on each side. Write its area using an exponent, then find the value.`,`${b}<sup>2</sup> = ${b*b} square feet`,'Area of a square = side × side.',s)},
+ (r,s)=>{const e=s?r.int(2,3):r.int(3,6);return XW(`A tree branch splits into 2 branches. Each of those splits into 2, and so on. Write the number of branches after ${e} splits as a power, then find the value.`,`2<sup>${e}</sup> = ${2**e} branches`,`Multiply 2 by itself ${e} times.`,s)},
+ (r,s)=>{const e=s?2:r.int(2,4);return XW(`A savings account grows 10 times bigger every 10 years. It starts at $1. Write the amount after ${e*10} years as a power of 10, then find the value.`,`10<sup>${e}</sup> = $${(10**e).toLocaleString('en-US')}`,`Multiply 10 by itself ${e} times.`,s)},
+ (r,s)=>{const b=s?r.int(2,4):r.int(3,6);return XW(`A stack of cubes is ${b} cubes long, ${b} cubes wide, and ${b} cubes tall. Write the number of cubes using an exponent, then find the value.`,`${b}<sup>3</sup> = ${b**3} cubes`,`${b} × ${b} × ${b}`,s)});
+XP('6.EE.A.3','word',
+ (r,s)=>{const k=s?r.int(2,4):r.int(3,6),a=r.int(2,8);return XW(`${k} teams each have ${V('g')} girls and ${a} boys. Write two equivalent expressions for the total number of players.`,`${k}(${V('g')} + ${a}) and ${k}${V('g')} + ${k*a}`,`One team has ${V('g')} + ${a} players.`,s)},
+ (r,s)=>{const k=s?r.int(2,5):r.int(3,8),a=r.int(2,9);return XW(`A store sells shirts for ${V('s')} dollars. Each one gets a $${a} logo added. Write two equivalent expressions for the cost of ${k} shirts.`,`${k}(${V('s')} + ${a}) and ${k}${V('s')} + ${k*a}`,`One shirt costs ${V('s')} + ${a}.`,s)},
+ (r,s)=>{const k=s?2:r.int(2,4),a=r.int(2,6);return XW(`A bookshelf has ${3*k} shelves. Each shelf holds ${V('n')} books and ${a} toys. Write two equivalent expressions for everything on the bookshelf.`,`${3*k}(${V('n')} + ${a}) and ${3*k}${V('n')} + ${3*k*a}`,'Multiply each part by the number of shelves.',s)});
+XP('6.G.A.1','word',
+ (r,s)=>{const b=r.int(4,s?10:20),h=r.int(3,s?8:15);return XW(`A parking space is shaped like a parallelogram with a base of ${b} feet and a height of ${h} feet. What is its area?`,`${b*h} square feet`,'Area of a parallelogram = base × height.',s)},
+ (r,s)=>{const b=s?r.int(2,6)*2:r.int(4,18),h=r.int(3,s?8:14);return XW(`A flag is shaped like a triangle with a base of ${b} inches and a height of ${h} inches. How much fabric does it use?`,`${n2(b*h/2)} square inches`,'Area of a triangle = ½ × base × height.',s)},
+ (r,s)=>{const L=r.int(8,s?14:30),W=r.int(6,s?10:20),c=r.int(2,s?4:6);return XW(`A wall is ${L} feet by ${W} feet. A triangle-shaped window has a base of ${2*c} feet and a height of ${c+1} feet. How much of the wall needs paint?`,`${L*W-c*(c+1)} square feet`,'Find the area of the wall, then subtract the window.',s)},
+ (r,s)=>{const b=r.int(3,s?8:12),h=r.int(2,s?6:10);return XW(`A kite is made of two triangles. Each has a base of ${2*b} inches and a height of ${h} inches. What is the area of the kite?`,`${2*b*h} square inches`,'Find one triangle, then double it.',s)});
+XP('6.SP.B.5c','word',
+ (r,s)=>{const m=s?r.int(5,10):r.int(15,40),L=meanSet(r,s?4:5,m,s?2:6);return XW(`A family's electric bill (in dollars, tens) over ${L.length} months: ${L.join(', ')}. What is the mean?`,`${m}`,`Add, then divide by ${L.length}.`,s)},
+ (r,s)=>{const L=Array.from({length:s?5:7},()=>r.int(s?1:3,s?9:20)),o=L.slice().sort((a,b)=>a-b);return XW(`Goals scored by a soccer team in ${L.length} games: ${L.join(', ')}. Find the median and the range.`,`Median ${o[(o.length-1)/2]}, range ${o[o.length-1]-o[0]}`,'Order the numbers first.',s)},
+ (r,s)=>{const m=s?r.int(20,40):r.int(30,70),L=meanSet(r,s?4:6,m,s?3:8);return XW(`The number of minutes a student practiced piano each day: ${L.join(', ')}. What is the mean practice time?`,`${m} minutes`,`Add, then divide by ${L.length}.`,s)},
+ (r,s)=>{const L=Array.from({length:s?5:7},()=>r.int(s?3:10,s?12:30)),o=L.slice().sort((a,b)=>a-b);return XW(`Ages of the people at a party: ${L.join(', ')}. Find the median age and the range.`,`Median ${o[(o.length-1)/2]}, range ${o[o.length-1]-o[0]}`,'Order the numbers first.',s)});
+XP('6.EE.A.2c','word',
+ (r,s)=>{const a=s?r.int(2,5):r.int(3,9),b=s?r.int(3,10):r.int(5,25),t=s?r.int(2,6):r.int(3,10);return XW(`A taxi charges ${EQ(`${b} + ${a}${V('m')}`)} dollars for ${V('m')} miles. How much is a ${t}-mile ride?`,`$${b+a*t}`,`Multiply ${a} × ${t} first, then add ${b}.`,s)},
+ (r,s)=>{const sd=s?r.int(2,4):r.int(3,8);return XW(`The volume of a cube is ${EQ(`${V('s')}<sup>3</sup>`)}. Find the volume of a cube-shaped box with edges of ${sd} inches.`,`${sd**3} cubic inches`,`${sd} × ${sd} × ${sd}`,s)},
+ (r,s)=>{const r1=s?r.int(20,40):r.int(35,65),t=s?r.int(2,4):r.int(2,6);return XW(`The distance a car travels is ${EQ(`${V('d')} = ${r1}${V('t')}`)}, where ${V('t')} is hours. How far does it go in ${t} hours?`,`${r1*t} miles`,`Replace ${V('t')} with ${t}.`,s)},
+ (r,s)=>{const f=s?r.int(5,10):r.int(10,20),k=s?r.int(2,5):r.int(4,12);return XW(`A gym charges ${EQ(`${f}${V('v')} + 20`)} dollars for ${V('v')} visits. What is the cost for ${k} visits?`,`$${f*k+20}`,`Multiply ${f} × ${k}, then add 20.`,s)});
+XP('6.EE.B.7','word',
+ (r,s)=>{const[p]=two(r),k=s?r.int(10,30):r.int(25,80),t=s?r.int(40,80):r.int(90,200);return XW(`${p} needs ${t} points to win a game and has ${k} points so far. Write and solve an equation to find how many more points ${p} needs.`,`${k} + ${V('p')} = ${t}; ${t-k} points`,`Let ${V('p')} be the points needed. Subtract ${k} from both sides.`,s)},
+ (r,s)=>{const c=s?r.int(2,5):r.int(3,9),x=s?r.int(3,9):r.int(6,15);return XW(`${c} friends split a restaurant bill equally. Each friend pays $${x}. Write and solve an equation to find the total bill.`,`${V('b')} ÷ ${c} = ${x}; $${c*x}`,`Let ${V('b')} be the bill. Multiply both sides by ${c}.`,s)});
 /* Problem mix: Balanced / More computation / More word problems (Support and On Level) */
 let PMIX='bal';
 const isWord=p=>p.kind?p.kind==='word':!!(p.wide||(p.q.replace(/<[^>]+>/g,' ').match(/[A-Za-z]{3,}/g)||[]).length>=6);
@@ -3336,7 +3394,7 @@ function mixDraw(std,tier,r,n){
   const L={comp:[],word:[]};draw(std[tier],r,n*2,3,n).forEach(p=>L[isWord(p)?'word':'comp'].push(p));
   const ex=EXTRA[std.code],sup=tier==='support';
   if(ex)for(const k of ['comp','word'])if(ex[k]){const seen=new Set(L[k].map(qkey));
-    draw(rr=>({...rr.pick(ex[k])(rr,sup),kind:k}),r,n,2,Math.ceil(n*.75)).forEach(p=>{if(!seen.has(qkey(p)))L[k].push(p)})}
+    draw(rr=>({...rr.pick(ex[k])(rr,sup),kind:k}),r,n,1,Math.ceil(n*.75),true).forEach(p=>{if(!seen.has(qkey(p)))L[k].push(p)})}
   if(ex)['comp','word'].forEach(k=>L[k]=r.shuffle(L[k]));
   const kinds={comp:L.comp.length>0,word:L.word.length>0};
   let w=Math.round(n*(PMIX==='word'?.75:PMIX==='comp'?.25:.5));

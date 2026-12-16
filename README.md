@@ -9,6 +9,7 @@ A worksheet generator for differentiated independent practice. Pick a standard a
   - On every grade, a Stretch sheet uses the same story type at most twice. It ends when it runs out of new story types, with at least 6 problems.
 
 - **Tools** (Extras): add a blank tool under each problem it fits. Ratio table and double number line: grade 6 ratios (6.RP.1–3). Tape diagram: ratios with a total (6.RP.1, 6.RP.3a) and one-step equations (6.EE.7). Percent bar: 6.RP.3c and 7.RP.3. Support fills in the most (labels and known values), On Level fills in labels only, and Stretch students draw and label their own. Tools that don't fit the chosen standard are greyed out.
+- **Problem mix**: choose *More computation*, *Balanced* (default) or *More word problems*. This sets the share of word problems on Support and On Level: about a quarter, half or three quarters. Computation comes first, then word problems. Stretch and unit reviews keep their usual mix. All grade 6 standards have both kinds on On Level. In other grades, a note under the setting shows when a standard has only one kind so far.
 - **Unit review**: check 2 to 4 standards from the same unit to get one sheet that covers all of them. Support groups the problems under a heading for each standard. On Level and Stretch mix them together (turn off *Mix On Level and Stretch problems* to keep them grouped). Stretch adds a Find the mistake problem and one challenge. The answer key shows which standard each answer comes from.
 
 ## What it covers
