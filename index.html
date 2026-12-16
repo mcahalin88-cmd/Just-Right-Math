@@ -160,7 +160,7 @@ dialog.report::backdrop{background:rgba(10,20,40,.45)}
 .ptool{overflow:visible}
 .mdl .tp{fill:var(--paper);stroke:var(--p-ink);stroke-width:1.6}.mdl .thin{stroke-width:.8;opacity:.6}
 .tblank{height:5.5em;border:1.2px dashed var(--p-rule);border-radius:6px;max-width:26em}
-table.rt.rtb th{min-width:7em;text-align:left}table.rt.rtb td{min-width:3.4em;height:2.2em}
+table.rt.rtb{width:100%;max-width:30em;table-layout:fixed}table.rt.rtb th{width:28%;min-width:0;text-align:left;overflow-wrap:anywhere}table.rt.rtb td{min-width:0;height:2.2em}
 .tlab{font-size:.7em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin:.15em 0 .2em}
 .rvh{grid-column:1/-1;display:block;list-style:none;font-weight:700;font-size:.78em;letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px solid currentColor;padding-bottom:2px;margin-top:.3em;break-after:avoid}
 .rvh small{font-family:var(--f-mono);font-weight:400;font-size:1em;margin-right:.7em}
@@ -181,7 +181,7 @@ table.rt.rtb th{min-width:7em;text-align:left}table.rt.rtb td{min-width:3.4em;he
 .revbar button{font:inherit;font-size:12.5px;background:none;border:0;color:var(--accent);text-decoration:underline;cursor:pointer;padding:0}
 .tag{display:inline-block;font-size:.72em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:1.2px solid currentColor;border-radius:3px;padding:0 .4em;margin-right:.45em;vertical-align:.12em;opacity:.8}
 .pq{min-width:0;padding-top:.1em}
-.pm{min-width:0;padding-top:.3em;overflow-x:auto}
+.pm{min-width:0;padding-top:.3em;overflow:visible}
 .ph{font-size:.82em;color:var(--p-soft);border-left:3px solid var(--p-sup);padding:.1em 0 .1em .55em;margin-top:.25em}
 .ph span{font-weight:700;color:var(--p-sup);text-transform:uppercase;letter-spacing:.06em;font-size:.85em;margin-right:.2em}
 .pw{height:1.6em}
@@ -211,7 +211,8 @@ table.rt.rtb th{min-width:7em;text-align:left}table.rt.rtb td{min-width:3.4em;he
 table.amod,table.rt{border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:.2em}
 table.amod th{font-weight:700;padding:.2em .5em;color:var(--p-sup)}
 table.amod td{border:1.5px solid var(--p-ink);width:4.6em;height:2.6em;text-align:center}
-table.rt th,table.rt td{border:1.5px solid var(--p-ink);padding:.3em .55em;text-align:center;min-width:2.6em;height:2.1em}
+table.rt{max-width:100%}
+table.rt th,table.rt td{border:1.5px solid var(--p-ink);padding:.3em .4em;text-align:center;min-width:1.8em;height:2.1em}
 table.rt th{text-align:left;font-weight:700;background:var(--p-fill);font-size:.88em}
 .mdl{max-width:100%;height:auto;display:block}
 .mdl .stk{stroke:var(--p-ink);stroke-width:1.6;fill:none}
