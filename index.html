@@ -251,6 +251,7 @@ sup .box{width:.75em;height:.8em;vertical-align:baseline}
 .mdl .ln{stroke:var(--p-onl);stroke-width:2.5}
 .mdl .dash{stroke-dasharray:5 4}
 .mdl .svt.sm{font-size:10.5px}
+.mdl .fsl{font-size:11px}
 .mdl .cgl{font-size:14px;stroke:var(--paper);stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}
 .grp{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 2px 0}
 .grp:first-child{margin-top:0}
@@ -416,7 +417,7 @@ sup .box{width:.75em;height:.8em;vertical-align:baseline}
       <label class="toggle" for="opt-guide">Guided example (Support) <input type="checkbox" id="opt-guide"></label>
       <label class="toggle" for="opt-vocab">Key words <input type="checkbox" id="opt-vocab"></label>
       <label class="toggle" for="opt-cool">Cool-down <input type="checkbox" id="opt-cool"></label>
-      <div class="field toolf"><label for="opt-tool">Tools</label><select id="opt-tool"><option value="off">None</option><option value="rt">Ratio table</option><option value="dnl">Double number line</option><option value="tape">Tape diagram</option><option value="pct">Percent bar</option><option value="nl">Number line</option><option value="cg">Coordinate grid</option><option value="area">Area model</option></select><p class="note" id="toolnote"></p></div>
+      <div class="field toolf"><label for="opt-tool">Tools</label><select id="opt-tool"><option value="off">None</option><option value="rt">Ratio table</option><option value="dnl">Double number line</option><option value="tape">Tape diagram</option><option value="pct">Percent bar</option><option value="nl">Number line</option><option value="cg">Coordinate grid</option><option value="area">Area model</option><option value="fs">Fraction strips</option></select><p class="note" id="toolnote"></p></div>
     </div>
 
 
@@ -844,10 +845,27 @@ function areaHTML(sp,tier){if(tier==='stretch')return blankTool('Draw an area mo
   if(showLeft)sp.left.forEach((v,i)=>s+=`<text x="${ox-8}" y="${oy+i*rh+rh/2+5}" text-anchor="end" class="svt">${v}</text>`);
   if(sp.cap)s+=`<text x="${ox}" y="${oy+Rn*rh+18}" class="svt">${sp.cap}</text>`;
   return `<svg class="mdl" viewBox="0 0 ${W} ${H}" style="width:17em" role="img" aria-label="Area model">${s}</svg>`}
+/* Fraction strips tool */
+const FS_STD='3.NF.A.1 3.NF.A.3 4.NF.A.1 4.NF.A.2 4.NF.B.3a–b 4.NF.B.3c–d 5.NF.A.1 5.NF.A.2'.split(' ');
+FS_STD.forEach(c=>{(TOOL_KINDS[c]=TOOL_KINDS[c]||[]).push('fs')});
+TOOL_NAMES.fs='fraction strips';
+function fsSpec(p){const fs=[...nlFracs(p.q),...nlFracs(p.a)],cut=tTxt(p.q).match(/cut into (\d+) equal/);
+  const ds=[...new Set([...String(p.q).matchAll(/<span class="frac"><span>.*?<\/span><span>(\d+)<\/span>/g)].map(m=>+m[1]).concat(cut?[+cut[1]]:[]))].filter(d=>d>1);if(!fs.length&&!cut)return null;if(!ds.length||ds.length>3||ds.some(d=>d>12))return null;
+  const wholes=Math.min(3,Math.max(1,...fs.concat([[1,1]]).map(([n,d])=>Math.ceil(n/d-1e-9))));let common=null;
+  if(ds.length>=2){const l=ds.reduce(lcm);if(!ds.includes(l)&&l*wholes<=24)common=l}
+  return{ds:ds.sort((a,b)=>a-b),wholes,common}}
+function fsHTML(sp,tier){if(tier==='stretch')return blankTool('Draw fraction strips. Label them.').replace('class="tblank"','class="tblank nlb"');
+  const sup=tier==='support',rows=sp.ds.slice();if(sup&&sp.common)rows.push(sp.common);
+  const W=330,x0=6,L=W-12,h=26,g=6,pw=L/sp.wholes;let s='',y=4;
+  for(const d of rows){const n=d*sp.wholes,u=L/n;
+    for(let i=0;i<n;i++){s+=`<rect x="${x0+i*u}" y="${y}" width="${u}" height="${h}" class="tp"/>`;if(sup&&u>=22)s+=`<text x="${x0+i*u+u/2}" y="${y+17}" text-anchor="middle" class="svt fsl">1/${d}</text>`}
+    for(let w=1;w<sp.wholes;w++)s+=`<line x1="${x0+w*pw}" y1="${y-3}" x2="${x0+w*pw}" y2="${y+h+3}" class="stk"/>`;y+=h+g}
+  return `<svg class="mdl" viewBox="0 0 ${W} ${y}" style="width:19.5em" role="img" aria-label="Fraction strips">${s}</svg>`}
 function cgCap(probs,tier,kind){if(kind!=='cg')return probs;const fit=probs.map((p,i)=>!p.model&&toolFor(p,tier,'cg')?i:-1).filter(i=>i>=0),K=tier==='stretch'?3:4;if(fit.length<=K)return probs;
   const keep=new Set(Array.from({length:K},(_,i)=>fit[Math.floor(i*fit.length/K)]));return probs.map((p,i)=>fit.includes(i)&&!keep.has(i)?{...p,_nocg:true}:p)}
-function pwFor(p,tier,kind){const t=toolFor(p,tier,kind),sp=p.space||'s';if(!t)return sp;if(kind==='nl')return tier==='stretch'?(sp==='l'?'s':'n'):sp==='l'?'m':sp==='m'?'s':'n';if(kind==='cg')return sp==='l'?'s':'n';if(kind==='tape'||kind==='area')return sp==='l'?'s':'n';return sp==='l'?'m':sp}
+function pwFor(p,tier,kind){const t=toolFor(p,tier,kind),sp=p.space||'s';if(!t)return sp;if(kind==='nl')return tier==='stretch'?(sp==='l'?'s':'n'):sp==='l'?'m':sp==='m'?'s':'n';if(kind==='cg')return sp==='l'?'s':'n';if(kind==='tape'||kind==='area'||kind==='fs')return tier==='stretch'&&sp!=='l'?'n':sp==='l'?'s':'n';return sp==='l'?'m':sp}
 function toolFor(p,tier,kind){if(!kind||kind==='off')return '';
+  if(kind==='fs'){if(!FS_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=fsSpec(p);return sp?fsHTML(sp,tier):''}
   if(kind==='area'){if(!AREA_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=areaInfer(p);return sp?areaHTML(sp,tier):''}
   if(kind==='cg'){if(p._nocg)return '';const m=CG_MODE[p.sc||(p.src&&p.src.code)];if(!m)return '';const sp=cgSpec(p,m);return sp?cgHTML(sp,tier):''}
   if(kind==='nl'){const m=NL_MODE[p.sc||(p.src&&p.src.code)];if(!m)return '';const sp=nlSpec(p,m);return sp?nlHTML(sp,tier):''}
@@ -3664,7 +3682,7 @@ function sheetHTML(std,tier,d,o){
   const frames=q=>false&&ell&&ELL_CUE.test(q.replace(/<[^>]+>/g,''))?`<div class="frames"><b>Start with</b>${(FRAMES[std.code]||FRAMES_DEFAULT).map(f=>`“${f}”`).join(' &nbsp;or&nbsp; ')}</div>`:'';
   const plain=(p)=>{if(!(ell&&tier.id==='support'&&p.wide))return p.q;const parts=p.q.split(/(?<=[.?!])\s+(?=[A-Z])/);if(parts.length<2)return p.q;return parts.map(x=>`<span class="sl${/\?\s*$/.test(x)?' sq':''}">${x}</span>`).join('')};
   const ch=d.challenge?`<div class="chal"><h3>${im?'Are you ready for more?':'Think deeper'}</h3><p>${d.challenge.q}</p>${frames(d.challenge.q)}<div class="pw l"></div><div class="pa">${d.challenge.a}</div></div>`:'';
-  const li=cgCap(d.probs,tier.id,o.tools).map(p=>`${p.sec?`<li class="rvh"><small>${o.set==='ny'?nyCode(p.sec.code).replace('NY-',''):p.sec.code}</small>${p.sec.title}</li>`:''}<li class="pr${p.wide?' wide':''}${p.wide&&(o.tools==='cg'||o.tools==='tape'||o.tools==='area')&&!p.model&&toolFor(p,tier.id,o.tools)?' side':''}"><div class="pq">${p.tag?`<span class="tag">${p.tag}</span>`:''}${plain(p)}${im&&p.aline&&!/explain/i.test(p.q)?' Explain or show your reasoning.':''}</div>${frames(p.q)}${p.model?`<div class="pm">${p.model}</div>`:toolFor(p,tier.id,o.tools)?`<div class="pm ptool">${toolFor(p,tier.id,o.tools)}</div>`:''}${p.hint&&tier.id==='support'?`<div class="ph"><span>Hint</span>${p.hint}</div>`:''}<div class="pw ${pwFor(p,tier.id,o.tools)}"></div>${p.aline?`<div class="aline">Answer:<span class="line"></span></div>`:''}<div class="pa">${p.a}</div></li>`).join('');
+  const li=cgCap(d.probs,tier.id,o.tools).map(p=>`${p.sec?`<li class="rvh"><small>${o.set==='ny'?nyCode(p.sec.code).replace('NY-',''):p.sec.code}</small>${p.sec.title}</li>`:''}<li class="pr${p.wide?' wide':''}${p.wide&&(o.tools==='cg'||o.tools==='tape'||o.tools==='area'||o.tools==='fs')&&!p.model&&toolFor(p,tier.id,o.tools)?' side':''}"><div class="pq">${p.tag?`<span class="tag">${p.tag}</span>`:''}${plain(p)}${im&&p.aline&&!/explain/i.test(p.q)?' Explain or show your reasoning.':''}</div>${frames(p.q)}${p.model?`<div class="pm">${p.model}</div>`:toolFor(p,tier.id,o.tools)?`<div class="pm ptool">${toolFor(p,tier.id,o.tools)}</div>`:''}${p.hint&&tier.id==='support'?`<div class="ph"><span>Hint</span>${p.hint}</div>`:''}<div class="pw ${pwFor(p,tier.id,o.tools)}"></div>${p.aline?`<div class="aline">Answer:<span class="line"></span></div>`:''}<div class="pa">${p.a}</div></li>`).join('');
   const warm='';const unusedWarm=d.warm?`<div class="warm"><h3>Warm-up: ${d.warm.type}</h3><p>${d.warm.prompt}</p>${d.warm.text?`<p style="color:inherit">${d.warm.text}</p>`:''}${d.warm.model?`<div class="pm">${d.warm.model}</div><div class="pw m"></div>`:''}${d.warm.items?`<ol class="tf${d.warm.items.some(i=>i.q.replace(/<[^>]+>/g,'').length>24)?' long':''}">${d.warm.items.map(i=>`<li><span class="eq">${i.q.replace(/^<span class="eq">|<\/span>$/g,'')}</span><span class="pa">${i.a}</span></li>`).join('')}</ol>`:''}</div>`:'';
   const c=o.cool?d.cool:null,cool=c?`<div class="cool"><h3>Cool-down</h3><div class="pq">${c.q}${c.aline?' Explain or show your reasoning.':''}</div>${c.model?`<div class="pm">${c.model}</div>`:''}<div class="pw"></div><div class="pa">${c.a}</div></div>`:'';
   return `<article class="sheet t-${tier.id}${o.key?' key':''}" aria-label="${tier.name} worksheet">
