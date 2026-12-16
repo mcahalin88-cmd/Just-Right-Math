@@ -156,6 +156,8 @@ dialog.report::backdrop{background:rgba(10,20,40,.45)}
 .pr::before{content:counter(p);grid-row:span 9;width:1.6em;height:1.6em;border-radius:50%;border:1.5px solid var(--p-ink);display:grid;place-items:center;font-weight:700;font-size:.85em;font-variant-numeric:tabular-nums}
 .pr.wide{grid-column:1/-1}
 .ptool{overflow:visible}
+.mdl .tp{fill:var(--paper);stroke:var(--p-ink);stroke-width:1.6}.mdl .thin{stroke-width:.8;opacity:.6}
+.tblank{height:5.5em;border:1.2px dashed var(--p-rule);border-radius:6px;max-width:26em}
 table.rt.rtb th{min-width:7em;text-align:left}table.rt.rtb td{min-width:3.4em;height:2.2em}
 .tlab{font-size:.7em;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin:.15em 0 .2em}
 .rvh{grid-column:1/-1;display:block;list-style:none;font-weight:700;font-size:.78em;letter-spacing:.06em;text-transform:uppercase;border-bottom:1.5px solid currentColor;padding-bottom:2px;margin-top:.3em;break-after:avoid}
@@ -402,7 +404,7 @@ sup .box{width:.75em;height:.8em;vertical-align:baseline}
       <label class="toggle" for="opt-guide">Guided example (Support) <input type="checkbox" id="opt-guide"></label>
       <label class="toggle" for="opt-vocab">Key words <input type="checkbox" id="opt-vocab"></label>
       <label class="toggle" for="opt-cool">Cool-down <input type="checkbox" id="opt-cool"></label>
-      <div class="field toolf"><label for="opt-tool">Tools</label><select id="opt-tool"><option value="off">None</option><option value="rt">Ratio table</option><option value="dnl">Double number line</option></select><p class="note" id="toolnote"></p></div>
+      <div class="field toolf"><label for="opt-tool">Tools</label><select id="opt-tool"><option value="off">None</option><option value="rt">Ratio table</option><option value="dnl">Double number line</option><option value="tape">Tape diagram</option><option value="pct">Percent bar</option></select><p class="note" id="toolnote"></p></div>
     </div>
 
 
@@ -634,7 +636,40 @@ const SAMPLES=[['To learn what all students at school think about lunch, # surve
 function shapesFig(a,b){const W=(a+b)*26+8;let s=`<svg class="mdl" viewBox="0 0 ${W} 32" style="width:${(W/22).toFixed(2)}em" role="img" aria-label="${a} circles and ${b} squares">`;for(let i=0;i<a;i++)s+=`<circle cx="${17+i*26}" cy="16" r="10" class="sh1"/>`;for(let j=0;j<b;j++)s+=`<rect x="${(a+j)*26+7}" y="6" width="20" height="20" class="un"/>`;return s+'</svg>'}
 function grid100(n){const c=17;let s=`<svg class="mdl" viewBox="0 0 ${10*c+4} ${10*c+4}" style="width:9em" role="img" aria-label="Hundred grid">`;for(let i=0;i<100;i++){const col=Math.floor(i/10),row=i%10;s+=`<rect x="${2+col*c}" y="${2+row*c}" width="${c}" height="${c}" class="${i<n?'sh1':'un'}"/>`}return s+'</svg>'}
 /* Optional student tools (Extras > Tools). A problem carries tool:{l:[label1,label2],f:[a,b]} */
-const TOOL_STDS=new Set(['6.RP.A.1','6.RP.A.3a','6.RP.A.2','6.RP.A.3b','6.RP.A.3c','6.RP.A.3d']);
+const TOOL_KINDS={'6.RP.A.1':['rt','dnl','tape'],'6.RP.A.3a':['rt','dnl','tape'],'6.RP.A.2':['rt','dnl'],'6.RP.A.3b':['rt','dnl'],'6.RP.A.3c':['rt','dnl','pct'],'6.RP.A.3d':['rt','dnl'],'6.EE.B.7':['tape'],'7.RP.A.3':['pct']};
+const TOOL_NAMES={rt:'ratio table',dnl:'double number line',tape:'tape diagram',pct:'percent bar'};
+const TP=(p,spec)=>({...p,tape:spec}),PB=(p,spec)=>({...p,pct:spec});
+const vt=v=>`<tspan font-style="italic">${v}</tspan>`;
+function brace(x1,x2,y,lab){return `<path d="M${x1} ${y-5}V${y}H${x2}V${y-5}" class="stk"/><text x="${(x1+x2)/2}" y="${y+16}" text-anchor="middle" class="svt">${lab}</text>`}
+function blankTool(msg){return `<div class="tlab">${msg}</div><div class="tblank"></div>`}
+function tapeHTML(t,tier){if(tier==='stretch')return blankTool('Draw a tape diagram. Label it.');
+  const sup=tier==='support';let W=360,s='',H;
+  if(t.k==='ratio'){W=470;const ox=16+Math.max(...t.parts.map(x=>x[0].length))*7.4,m=Math.max(...t.parts.map(x=>x[1])),u=Math.min(40,(W-ox-90)/m);
+    t.parts.forEach(([l,n],i)=>{const y=8+i*44;s+=`<text x="4" y="${y+20}" class="svt">${l}</text>`;
+      if(sup)for(let j=0;j<n;j++)s+=`<rect x="${ox+j*u}" y="${y}" width="${u}" height="30" class="tp"/>`;else s+=`<rect x="${ox}" y="${y}" width="${n*u}" height="30" class="tp"/>`});
+    H=8+t.parts.length*44;if(t.total!=null){const x=ox+m*u+12;s+=`<path d="M${x-5} 8H${x}V${H-14}H${x-5}" class="stk"/><text x="${x+8}" y="${(H-6)/2+4}" class="svt">${t.total} in all</text>`}
+  }else{const x0=8,x1=W-8,L=x1-x0,y=10;H=78;
+    if(t.k==='add'){const f=Math.min(.72,Math.max(.28,t.fr)),xm=x0+L*f;
+      if(sup){s+=`<rect x="${x0}" y="${y}" width="${xm-x0}" height="32" class="tp"/><rect x="${xm}" y="${y}" width="${x1-xm}" height="32" class="tp"/><text x="${(x0+xm)/2}" y="${y+21}" text-anchor="middle" class="svt">${t.a}</text><text x="${(xm+x1)/2}" y="${y+21}" text-anchor="middle" class="svt">${t.b}</text>`}
+      else s+=`<rect x="${x0}" y="${y}" width="${L}" height="32" class="tp"/>`;
+      s+=brace(x0,x1,y+48,t.whole)}
+    else{const k=t.n,w=L/k;
+      if(sup)for(let j=0;j<k;j++)s+=`<rect x="${x0+j*w}" y="${y}" width="${w}" height="32" class="tp"/><text x="${x0+j*w+w/2}" y="${y+21}" text-anchor="middle" class="svt">${t.each}</text>`;
+      else s+=`<rect x="${x0}" y="${y}" width="${L}" height="32" class="tp"/>`;
+      s+=brace(x0,x1,y+48,t.whole)}}
+  return `<div class="tlab">Use the tape diagram</div><svg class="mdl" viewBox="0 0 ${W} ${H}" style="width:${W/18}em" role="img" aria-label="Tape diagram">${s}</svg>`}
+function pctHTML(t,tier){if(tier==='stretch')return blankTool('Draw a percent bar. Label it.');
+  const sup=tier==='support',W=360,x0=24,x1=W-24,L=x1-x0,y=26,X=q=>x0+L*q/100,top=(q,v)=>`<text x="${X(q)}" y="${y-8}" text-anchor="middle" class="svt">${v}</text>`,bot=(q,v)=>`<text x="${X(q)}" y="${y+50}" text-anchor="middle" class="svt">${v}</text>`;
+  let s=`<rect x="${x0}" y="${y}" width="${L}" height="28" class="tp"/>`;
+  if(sup){for(let q=10;q<100;q+=10)s+=`<line x1="${X(q)}" y1="${y}" x2="${X(q)}" y2="${y+28}" class="stk thin"/>`;
+    s+=top(0,'0%')+top(100,'100%')+bot(0,0);if(t.w!=null)s+=bot(100,t.w);
+    if(t.p!=null&&t.p!==100&&t.p<=100){s+=`<line x1="${X(t.p)}" y1="${y-4}" x2="${X(t.p)}" y2="${y+32}" class="stk"/>`+(t.p<14||t.p>86?`<text x="${X(t.p)}" y="${y-22}" text-anchor="middle" class="svt">${t.p}%</text>`:top(t.p,t.p+'%'));if(t.w==null&&t.part!=null)s+=bot(t.p,t.part)}}
+  else s+=top(0,'0%')+top(100,'100%')+bot(0,0);
+  return `<div class="tlab">Use the percent bar</div><svg class="mdl" viewBox="0 -14 ${W} 98" style="width:20em" role="img" aria-label="Percent bar">${s}</svg>`}
+function toolFor(p,tier,kind){if(!kind||kind==='off')return '';
+  if((kind==='rt'||kind==='dnl')&&p.tool)return toolHTML(p.tool,tier,kind);
+  if(kind==='tape'&&p.tape)return tapeHTML(p.tape,tier);
+  if(kind==='pct'&&p.pct)return pctHTML(p.pct,tier);return ''}
 const TL=(p,l1,l2,a,b)=>({...p,tool:{l:[l1,l2],f:a==null?null:[a,b]}});
 function toolHTML(t,tier,kind){const sup=tier==='support',st=tier==='stretch',L=st?['','']:t.l,f=sup?t.f:null;
   if(kind==='dnl'){const W=470,ox=st?14:128,n=5,stp=(W-ox-14)/n,lab=(x,y,v)=>v==null||v===''?'':`<text x="${x}" y="${y}" text-anchor="middle" class="svt">${v}</text>`;
@@ -1034,12 +1069,12 @@ const STD=[
    if(r.chance(.5))return{q:`For every ${a} circles there are ${BL(2)} squares.`,a:b,model:shapesFig(a,b),hint:'Count the circles. Then count the squares.'};
    return{q:`The ratio of squares to circles is ${BL(1.6)} : ${BL(1.6)}.`,a:`${b} : ${a}`,model:shapesFig(a,b),hint:'Squares are named first, so their number goes first.'}},
  onlevel(r){const t=r.int(0,2),a=r.int(2,15),b=until(()=>r.int(2,15),x=>x!==a),[c1,c2]=r.pick([['red','blue'],['green','yellow'],['black','white']]);
-   if(t===0)return{q:`A bag has ${a} ${c1} marbles and ${b} ${c2} marbles. Write the ratio of ${c1} marbles to ${c2} marbles in two different ways.`,a:`${a} : ${b} and ${a} to ${b}`,wide:true,space:'m'};
-   if(t===1)return{q:`A bag has ${a} ${c1} marbles and ${b} ${c2} marbles. What is the ratio of ${c2} marbles to all the marbles?`,a:`${b} : ${a+b}`,wide:true,space:'m'};
-   const[x,y]=r.pick([['cups of oats','cups of raisins'],['scoops of drink mix','cups of water'],['laps walked','laps run']]);return TL({q:`For every ${a} ${x}, there are ${b} ${y}. What is the ratio of ${y} to ${x}?`,a:`${b} : ${a}`,wide:true,space:'m'},cap(x),cap(y),a,b)},
+   if(t===0)return TP({q:`A bag has ${a} ${c1} marbles and ${b} ${c2} marbles. Write the ratio of ${c1} marbles to ${c2} marbles in two different ways.`,a:`${a} : ${b} and ${a} to ${b}`,wide:true,space:'m'},{k:'ratio',parts:[[cap(c1),a],[cap(c2),b]],total:null});
+   if(t===1)return TP({q:`A bag has ${a} ${c1} marbles and ${b} ${c2} marbles. What is the ratio of ${c2} marbles to all the marbles?`,a:`${b} : ${a+b}`,wide:true,space:'m'},{k:'ratio',parts:[[cap(c1),a],[cap(c2),b]],total:a+b});
+   const[x,y]=r.pick([['cups of oats','cups of raisins'],['scoops of drink mix','cups of water'],['laps walked','laps run']]);return TP(TL({q:`For every ${a} ${x}, there are ${b} ${y}. What is the ratio of ${y} to ${x}?`,a:`${b} : ${a}`,wide:true,space:'m'},cap(x),cap(y),a,b),{k:'ratio',parts:[[cap(x),a],[cap(y),b]],total:null})},
  stretch(r){const t=r.int(0,2),[p]=two(r),a=r.int(2,5),b=until(()=>r.int(2,7),x=>x!==a&&gcd(x,a)===1);
-   if(t===0)return W(`In a class, the ratio of students who walk to school to students who ride the bus is ${a} : ${b}. ${p} says that ${a} out of ${b} students walk. Do you agree?`,`No. ${a} out of every ${a+b} students walk.`);
-   if(t===1){const k=r.int(2,6);return TL(W(`The ratio of dogs to cats at a shelter is ${a} : ${b}. There are ${(a+b)*k} dogs and cats in all. How many cats are there?`,`${b*k} cats`),'Dogs','Cats',a,b)}
+   if(t===0)return TP(W(`In a class, the ratio of students who walk to school to students who ride the bus is ${a} : ${b}. ${p} says that ${a} out of ${b} students walk. Do you agree?`,`No. ${a} out of every ${a+b} students walk.`),{k:'ratio',parts:[['Walk',a],['Bus',b]],total:null});
+   if(t===1){const k=r.int(2,6);return({...TL(W(`The ratio of dogs to cats at a shelter is ${a} : ${b}. There are ${(a+b)*k} dogs and cats in all. How many cats are there?`,`${b*k} cats`),'Dogs','Cats',a,b),tape:{k:'ratio',parts:[['Dogs',a],['Cats',b]],total:(a+b)*k}})}
    const c=r.int(1,4);return W(`A trail mix has ${a} cups of nuts, ${b} cups of raisins and ${c} cups of seeds. What is the ratio of nuts to the whole mix? What is the ratio of raisins to seeds?`,`${a} : ${a+b+c}; ${b} : ${c}`)},
  worked(r){const a=r.int(2,4),b=until(()=>r.int(2,5),x=>x!==a);return{q:`${a} circles and ${b} squares`,steps:[`For every ${a} circles, there are ${b} squares.`,`The ratio of circles to squares is ${a} : ${b}, or ${a} to ${b}.`,`The ratio of squares to circles is ${b} : ${a}.`],a:''}},
  challenge(r){const a=r.int(2,4),b=r.int(5,7);return{q:`Describe a situation where the ratio ${a} : ${b} makes sense. Then describe one where ${b} : ${a} makes sense. What changes when you switch the order?`,a:'Answers vary. The order tells which quantity is named first.'}}},
@@ -1056,7 +1091,7 @@ const STD=[
    if(t===1){const cols=[k1,k2,k1+k2],h=r.int(0,2);return{q:'Complete the ratio table.',model:`<table class="rt"><tr><th>Apples</th>${cols.map(k=>`<td>${a*k}</td>`).join('')}</tr><tr><th>Dollars</th>${cols.map((k,i)=>i===h?`<td><span class="kv">${b*k}</span></td>`:`<td>${b*k}</td>`).join('')}</tr></table>`,a:b*cols[h]}}
    const eq=r.chance(.5),c2=eq?b*k2:b*k2+r.pick([1,-1]);return TL({q:`Are ${a*k1} : ${b*k1} and ${a*k2} : ${c2} equivalent ratios? Explain how you know.`,a:eq?'Yes':'No',space:'m'},'First number','Second number',a*k1,b*k1)},
  stretch(r){const a=r.int(1,5),b=until(()=>r.int(2,7),x=>x!==a),k=r.int(2,8);
-   if(r.chance(.5)){const[c1,c2]=r.pick([['red','white'],['blue','yellow']]);return TL(W(`A paint mix uses ${c1} and ${c2} paint in a ratio of ${a} : ${b}. You need ${(a+b)*k} cups of paint in all. How many cups of each color do you need?`,`${a*k} cups ${c1}, ${b*k} cups ${c2}`),`Cups of ${c1}`,`Cups of ${c2}`,a,b)}
+   if(r.chance(.5)){const[c1,c2]=r.pick([['red','white'],['blue','yellow']]);return({...TL(W(`A paint mix uses ${c1} and ${c2} paint in a ratio of ${a} : ${b}. You need ${(a+b)*k} cups of paint in all. How many cups of each color do you need?`,`${a*k} cups ${c1}, ${b*k} cups ${c2}`),`Cups of ${c1}`,`Cups of ${c2}`,a,b),tape:{k:'ratio',parts:[[cap(c1),a],[cap(c2),b]],total:(a+b)*k}})}
    const[[x1,y1],[x2,y2]]=until(()=>[[r.int(2,5),r.int(3,8)],[r.int(2,5),r.int(3,8)]],([[a,b],[c,d]])=>a*d!==b*c),[p,q]=two(r);
    return TL(W(`${p} mixes ${x1} scoops of drink mix with ${y1} cups of water. ${q} mixes ${x2} scoops with ${y2} cups of water. Whose drink tastes stronger? Use a ratio table or a double number line.`,`${x1*y2>x2*y1?p:q}'s (${p}: ${fr(x1,y1)} scoop per cup, ${q}: ${fr(x2,y2)} scoop per cup)`),'Scoops of mix','Cups of water',x1,y1)},
  worked(r){const a=r.int(2,4),b=r.int(3,7);return{q:`${a} cups of flour for every ${b} cups of sugar`,steps:[`Start with ${a} : ${b}.`,`Multiply both by 2: ${2*a} : ${2*b}. Multiply both by 3: ${3*a} : ${3*b}.`,`All of these ratios are equivalent.`],a:''}},
@@ -1092,15 +1127,15 @@ const STD=[
  ican:'find a percent of a quantity, and find the whole when I know a part and the percent.',
  diff:['Percents shown on a 10 × 10 grid, and benchmark percents','Percent of a number, what percent one number is of another, and finding the whole','Percent stories about tests, sales, and surveys'],
  support(r){if(r.chance(.5)){const n=r.int(5,95);return{q:`What percent of the grid is shaded? ${BL(2)}%`,a:`${n}%`,model:grid100(n),hint:'There are 100 small squares. Count the shaded ones.'}}
-   const p=r.pick([10,25,50,75]),N=r.int(2,20)*(p===10?10:4);return TL({q:`What is ${p}% of ${N}?`,a:p*N/100,hint:{10:'10% means 1 out of every 10. Divide by 10.',25:'25% is one fourth. Divide by 4.',50:'50% is half. Divide by 2.',75:'75% is three fourths. Find one fourth, then multiply by 3.'}[p]},'Number','Percent',N,100)},
+   const p=r.pick([10,25,50,75]),N=r.int(2,20)*(p===10?10:4);return({...TL({q:`What is ${p}% of ${N}?`,a:p*N/100,hint:{10:'10% means 1 out of every 10. Divide by 10.',25:'25% is one fourth. Divide by 4.',50:'50% is half. Divide by 2.',75:'75% is three fourths. Find one fourth, then multiply by 3.'}[p]},'Number','Percent',N,100),pct:{p,w:N}})},
  onlevel(r){const t=r.int(0,2),p=r.pick([10,20,25,30,40,60,75,80]),n=r.int(2,12)*(100/gcd(p,100));
-   if(t===0)return TL({q:`What is ${p}% of ${n}?`,a:p*n/100,space:'m'},'Number','Percent',n,100);
-   if(t===1)return TL({q:`${p*n/100} is what percent of ${n}?`,a:`${p}%`,space:'m'},'Number','Percent',n,100);
-   return TL({q:`${p*n/100} is ${p}% of what number?`,a:n,space:'m'},'Number','Percent',p*n/100,p)},
+   if(t===0)return PB(TL({q:`What is ${p}% of ${n}?`,a:p*n/100,space:'m'},'Number','Percent',n,100),{p,w:n});
+   if(t===1)return PB(TL({q:`${p*n/100} is what percent of ${n}?`,a:`${p}%`,space:'m'},'Number','Percent',n,100),{p:null,w:n});
+   return PB(TL({q:`${p*n/100} is ${p}% of what number?`,a:n,space:'m'},'Number','Percent',p*n/100,p),{p,part:p*n/100,w:null})},
  stretch(r){const t=r.int(0,2),[p]=two(r);
-   if(t===0){const tot=r.pick([20,25,40,50]),c=r.int(Math.ceil(tot*.6),tot-1);return TL(W(`${p} answered ${c} out of ${tot} questions correctly. What percent is that?`,`${c*100/tot}%`),'Questions','Percent',tot,100)}
-   if(t===1){const o=r.int(3,25)*20,d=r.pick([10,20,25,30,40]);return TL(W(`A bike helmet costs $${o}. It is on sale for ${d}% off. How much do you save, and what is the sale price?`,`Save $${o*d/100}; sale price $${o*(100-d)/100}`),'Dollars','Percent',o,100)}
-   const pc=r.pick([20,25,40,60,75]),k=r.int(2,12)*(100/gcd(pc,100));return TL(W(`In a survey, ${pc*k/100} students said summer is their favorite season. That is ${pc}% of the students surveyed. How many students were surveyed?`,`${k} students`),'Students','Percent',pc*k/100,pc)},
+   if(t===0){const tot=r.pick([20,25,40,50]),c=r.int(Math.ceil(tot*.6),tot-1);return PB(TL(W(`${p} answered ${c} out of ${tot} questions correctly. What percent is that?`,`${c*100/tot}%`),'Questions','Percent',tot,100),{p:null,w:tot})}
+   if(t===1){const o=r.int(3,25)*20,d=r.pick([10,20,25,30,40]);return PB(TL(W(`A bike helmet costs $${o}. It is on sale for ${d}% off. How much do you save, and what is the sale price?`,`Save $${o*d/100}; sale price $${o*(100-d)/100}`),'Dollars','Percent',o,100),{p:d,w:'$'+o})}
+   const pc=r.pick([20,25,40,60,75]),k=r.int(2,12)*(100/gcd(pc,100));return PB(TL(W(`In a survey, ${pc*k/100} students said summer is their favorite season. That is ${pc}% of the students surveyed. How many students were surveyed?`,`${k} students`),'Students','Percent',pc*k/100,pc),{p:pc,part:pc*k/100,w:null})},
  worked(r){const p=r.pick([30,40,60]),N=r.int(3,9)*10;return{q:`What is ${p}% of ${N}?`,steps:[`10% of ${N} is ${N/10}.`,`${p}% is ${p/10} groups of 10%.`,`${p/10} × ${N/10} = ${p*N/100}`],a:p*N/100}},
  challenge(r){const a=r.int(2,9)*10,b=r.int(2,9)*10;return{q:`Find ${a}% of ${b} and ${b}% of ${a}. Try two more pairs. What do you notice? Explain why it happens.`,a:`They are equal (${a*b/100}). Both are ${a} × ${b} ÷ 100.`}}},
 
@@ -1525,15 +1560,15 @@ const STD=[
  ican:'solve equations like x + p = q and px = q.',
  diff:['Small whole numbers with a hint naming the inverse operation','All four operations with larger numbers','Decimals, fractions, and writing an equation from a story'],
  support(r){const x=r.int(2,25),p=r.int(2,15),t=r.int(0,2),v=r.pick(['x','n','y']);
-   if(t===0)return{q:EQ(`${V(v)} + ${p} = ${x+p}`),a:`${V(v)} = ${x}`,hint:`Subtract ${p} from both sides.`,space:'m'};
-   if(t===1)return{q:EQ(`${V(v)} − ${p} = ${x}`),a:`${V(v)} = ${x+p}`,hint:`Add ${p} to both sides.`,space:'m'};
-   const k=r.int(2,9),xx=r.int(2,10);return{q:EQ(`${k}${V(v)} = ${k*xx}`),a:`${V(v)} = ${xx}`,hint:`Divide both sides by ${k}.`,space:'m'}},
+   if(t===0)return TP({q:EQ(`${V(v)} + ${p} = ${x+p}`),a:`${V(v)} = ${x}`,hint:`Subtract ${p} from both sides.`,space:'m'},{k:'add',a:vt(v),b:p,whole:x+p,fr:x/(x+p)});
+   if(t===1)return TP({q:EQ(`${V(v)} − ${p} = ${x}`),a:`${V(v)} = ${x+p}`,hint:`Add ${p} to both sides.`,space:'m'},{k:'add',a:x,b:p,whole:vt(v),fr:x/(x+p)});
+   const k=r.int(2,9),xx=r.int(2,10);return TP({q:EQ(`${k}${V(v)} = ${k*xx}`),a:`${V(v)} = ${xx}`,hint:`Divide both sides by ${k}.`,space:'m'},{k:'mult',n:k,each:vt(v),whole:k*xx})},
  onlevel(r){const v=r.pick(['x','n','y','m','k']),t=r.int(0,4),x=r.int(5,90),p=r.int(6,75);
-   if(t===0)return{q:EQ(`${V(v)} + ${p} = ${x+p}`),a:`${V(v)} = ${x}`,space:'m'};
-   if(t===1)return{q:EQ(`${p} + ${V(v)} = ${x+p}`),a:`${V(v)} = ${x}`,space:'m'};
-   if(t===2)return{q:EQ(`${V(v)} − ${p} = ${x}`),a:`${V(v)} = ${x+p}`,space:'m'};
-   if(t===3){const k=r.int(3,12),xx=r.int(3,15);return{q:EQ(`${k}${V(v)} = ${k*xx}`),a:`${V(v)} = ${xx}`,space:'m'}}
-   const k=r.int(2,9),q=r.int(3,15);return{q:EQ(`${V(v)} ÷ ${k} = ${q}`),a:`${V(v)} = ${k*q}`,space:'m'}},
+   if(t===0)return TP({q:EQ(`${V(v)} + ${p} = ${x+p}`),a:`${V(v)} = ${x}`,space:'m'},{k:'add',a:vt(v),b:p,whole:x+p,fr:x/(x+p)});
+   if(t===1)return TP({q:EQ(`${p} + ${V(v)} = ${x+p}`),a:`${V(v)} = ${x}`,space:'m'},{k:'add',a:p,b:vt(v),whole:x+p,fr:p/(x+p)});
+   if(t===2)return TP({q:EQ(`${V(v)} − ${p} = ${x}`),a:`${V(v)} = ${x+p}`,space:'m'},{k:'add',a:x,b:p,whole:vt(v),fr:x/(x+p)});
+   if(t===3){const k=r.int(3,12),xx=r.int(3,15);return TP({q:EQ(`${k}${V(v)} = ${k*xx}`),a:`${V(v)} = ${xx}`,space:'m'},{k:'mult',n:k,each:vt(v),whole:k*xx})}
+   const k=r.int(2,9),q=r.int(3,15);return TP({q:EQ(`${V(v)} ÷ ${k} = ${q}`),a:`${V(v)} = ${k*q}`,space:'m'},{k:'mult',n:k,each:q,whole:vt(v)})},
  stretch(r){const t=r.int(0,3);
    if(t===0){const a=r.int(105,995),x=r.int(110,880);return{q:EQ(`${V('x')} + ${trim((a/100).toFixed(2))} = ${trim(((a+x)/100).toFixed(2))}`),a:`${V('x')} = ${trim((x/100).toFixed(2))}`,space:'m'}}
    if(t===1){const[n,d]=r.pick([[2,3],[3,4],[2,5],[3,5],[5,6]]),k=r.int(2,8);return{q:EQ(`${F(n,d)}${V('x')} = ${n*k}`),a:`${V('x')} = ${d*k}`,space:'m'}}
@@ -1581,16 +1616,16 @@ const STD=[
  ican:'solve multistep percent problems like tax, tips, discounts and percent change.',
  diff:['Friendly numbers with a "find 10% first" hint','Tax, tips, discounts and percent increase or decrease','Working backward from a sale price, simple interest, and percent error'],
  support(r){const t=r.int(0,2);
-   if(t===0){const p=r.pick([20,30,40,60,70,90]),N=r.int(2,30)*10;return{q:`What is ${p}% of ${N}?`,a:p*N/100,hint:`10% of ${N} is ${N/10}. Multiply by ${p/10}.`}}
-   if(t===1){const M=r.int(4,20)*5,[p]=two(r);return{...W(`${p}'s meal costs $${M}. ${p} leaves a 20% tip. How much is the tip?`,money(M*20)),hint:'20% is 2 × 10%. Find 10% first.'}}
-   const Pr=r.int(4,30)*4,d=r.pick([25,50]);return{...W(`A game costs $${Pr}. It is on sale for ${d}% off. What is the sale price?`,money(Pr*(100-d))),hint:d===50?'50% off means you pay half.':'25% is one fourth. Find the discount, then subtract it.'}},
+   if(t===0){const p=r.pick([20,30,40,60,70,90]),N=r.int(2,30)*10;return PB({q:`What is ${p}% of ${N}?`,a:p*N/100,hint:`10% of ${N} is ${N/10}. Multiply by ${p/10}.`},{p,w:N})}
+   if(t===1){const M=r.int(4,20)*5,[p]=two(r);return PB({...W(`${p}'s meal costs $${M}. ${p} leaves a 20% tip. How much is the tip?`,money(M*20)),hint:'20% is 2 × 10%. Find 10% first.'},{p:20,w:'$'+M})}
+   const Pr=r.int(4,30)*4,d=r.pick([25,50]);return PB({...W(`A game costs $${Pr}. It is on sale for ${d}% off. What is the sale price?`,money(Pr*(100-d))),hint:d===50?'50% off means you pay half.':'25% is one fourth. Find the discount, then subtract it.'},{p:d,w:'$'+Pr})},
  onlevel(r){const t=r.int(0,3);
-   if(t===0){const c=r.int(16,160)*50,rate=r.pick([4,7,8,8.875]);return W(`A pair of sneakers costs ${money(c)}. The sales tax is ${rate}%. What is the total cost?`,money(Math.round(c*(100+rate)/100)))}
-   if(t===1){const c=r.int(10,80)*100,d=r.pick([15,20,25,30,35,40]);return W(`A jacket regularly costs ${money(c)}. It is ${d}% off. What is the sale price?`,money(c*(100-d)/100))}
+   if(t===0){const c=r.int(16,160)*50,rate=r.pick([4,7,8,8.875]);return PB(W(`A pair of sneakers costs ${money(c)}. The sales tax is ${rate}%. What is the total cost?`,money(Math.round(c*(100+rate)/100))),{p:rate,w:money(c)})}
+   if(t===1){const c=r.int(10,80)*100,d=r.pick([15,20,25,30,35,40]);return PB(W(`A jacket regularly costs ${money(c)}. It is ${d}% off. What is the sale price?`,money(c*(100-d)/100)),{p:d,w:money(c)})}
    if(t===2){const A=r.int(5,40)*20,p=r.pick([5,10,15,20,25,30,35,40]),up=r.chance(.5),B=A*(100+(up?p:-p))/100;return W(`A school had ${A} students last year and ${B} students this year. What is the percent ${up?'increase':'decrease'}?`,`${p}% ${up?'increase':'decrease'}`)}
-   const c=r.int(20,90)*100+r.pick([0,50]),tp=r.pick([15,18,20]);return W(`A family's dinner bill is ${money(c)}. They leave a ${tp}% tip. What is the total with the tip?`,money(Math.round(c*(100+tp)/100)))},
+   const c=r.int(20,90)*100+r.pick([0,50]),tp=r.pick([15,18,20]);return PB(W(`A family's dinner bill is ${money(c)}. They leave a ${tp}% tip. What is the total with the tip?`,money(Math.round(c*(100+tp)/100))),{p:tp,w:money(c)})},
  stretch(r){const t=r.int(0,2);
-   if(t===0){const o=r.int(3,25)*20,d=r.pick([10,20,25,30,40]);return W(`After a ${d}% discount, a bike helmet costs $${o*(100-d)/100}. What was the original price?`,`$${o}`)}
+   if(t===0){const o=r.int(3,25)*20,d=r.pick([10,20,25,30,40]);return PB(W(`After a ${d}% discount, a bike helmet costs $${o*(100-d)/100}. What was the original price?`,`$${o}`),{p:100-d,part:'$'+o*(100-d)/100,w:null})}
    if(t===1){const Pr=r.int(5,40)*100,rt=r.int(2,6),y=r.int(2,5),i=Pr*rt*y/100;return W(`$${Pr.toLocaleString('en-US')} is put in an account that earns ${rt}% simple interest each year. How much interest is earned in ${y} years? What is the total balance then?`,`Interest $${i.toLocaleString('en-US')}; balance $${(Pr+i).toLocaleString('en-US')}`)}
    const act=r.int(2,20)*20,p=r.pick([5,10,20,25]),hi=r.chance(.5),[n]=two(r);return W(`${n} estimated there were ${act*(100+(hi?p:-p))/100} marbles in a jar. There were actually ${act}. What is the percent error?`,`${p}%`)},
  worked(r){const p=r.pick([30,40,60]),N=r.int(3,9)*10;return{q:`What is ${p}% of ${N}?`,steps:[`10% of ${N} is ${N/10}.`,`${p}% is ${p/10} groups of 10%.`,`${p/10} × ${N/10} = ${p*N/100}`],a:p*N/100}},
@@ -3150,6 +3185,7 @@ function buildReview(R,tier,seed,N,mix){const k=R.parts.length,r=RNG(hash(R.code
 const dataFor=(std,tier,seed,N,mix=S.mix!==false)=>std.review?buildReview(std,tier,seed,N,mix):build(std,tier,seed,N);
 const hdrCode=(std,set)=>std.review?std.codes.map(c=>set==='ny'?nyCode(c):c).join(', '):set==='ny'?nyCode(std.code):'CCSS.MATH.CONTENT.'+std.code;
 const stag=(p,o)=>p&&p.src?`<span class="kstd">${o.set==='ny'?nyCode(p.src.code).replace('NY-',''):p.src.code}</span>`:'';
+{const e=STD.find(s=>s.code==='6.EE.B.7'),f=e.stretch;e.stretch=r=>TP(f(r),{k:'blank'})}
 let STYLE='im';
 
 const TFP='Decide if each statement is true or false. Be prepared to explain your reasoning.';
@@ -3236,7 +3272,7 @@ function sheetHTML(std,tier,d,o){
   const frames=q=>false&&ell&&ELL_CUE.test(q.replace(/<[^>]+>/g,''))?`<div class="frames"><b>Start with</b>${(FRAMES[std.code]||FRAMES_DEFAULT).map(f=>`“${f}”`).join(' &nbsp;or&nbsp; ')}</div>`:'';
   const plain=(p)=>{if(!(ell&&tier.id==='support'&&p.wide))return p.q;const parts=p.q.split(/(?<=[.?!])\s+(?=[A-Z])/);if(parts.length<2)return p.q;return parts.map(x=>`<span class="sl${/\?\s*$/.test(x)?' sq':''}">${x}</span>`).join('')};
   const ch=d.challenge?`<div class="chal"><h3>${im?'Are you ready for more?':'Think deeper'}</h3><p>${d.challenge.q}</p>${frames(d.challenge.q)}<div class="pw l"></div><div class="pa">${d.challenge.a}</div></div>`:'';
-  const li=d.probs.map(p=>`${p.sec?`<li class="rvh"><small>${o.set==='ny'?nyCode(p.sec.code).replace('NY-',''):p.sec.code}</small>${p.sec.title}</li>`:''}<li class="pr${p.wide?' wide':''}"><div class="pq">${p.tag?`<span class="tag">${p.tag}</span>`:''}${plain(p)}${im&&p.aline&&!/explain/i.test(p.q)?' Explain or show your reasoning.':''}</div>${frames(p.q)}${p.model?`<div class="pm">${p.model}</div>`:o.tools&&o.tools!=='off'&&p.tool?`<div class="pm ptool">${toolHTML(p.tool,tier.id,o.tools)}</div>`:''}${p.hint&&tier.id==='support'?`<div class="ph"><span>Hint</span>${p.hint}</div>`:''}<div class="pw ${p.space||'s'}"></div>${p.aline?`<div class="aline">Answer:<span class="line"></span></div>`:''}<div class="pa">${p.a}</div></li>`).join('');
+  const li=d.probs.map(p=>`${p.sec?`<li class="rvh"><small>${o.set==='ny'?nyCode(p.sec.code).replace('NY-',''):p.sec.code}</small>${p.sec.title}</li>`:''}<li class="pr${p.wide?' wide':''}"><div class="pq">${p.tag?`<span class="tag">${p.tag}</span>`:''}${plain(p)}${im&&p.aline&&!/explain/i.test(p.q)?' Explain or show your reasoning.':''}</div>${frames(p.q)}${p.model?`<div class="pm">${p.model}</div>`:toolFor(p,tier.id,o.tools)?`<div class="pm ptool">${toolFor(p,tier.id,o.tools)}</div>`:''}${p.hint&&tier.id==='support'?`<div class="ph"><span>Hint</span>${p.hint}</div>`:''}<div class="pw ${toolFor(p,tier.id,o.tools)&&p.space==='l'?'m':p.space||'s'}"></div>${p.aline?`<div class="aline">Answer:<span class="line"></span></div>`:''}<div class="pa">${p.a}</div></li>`).join('');
   const warm='';const unusedWarm=d.warm?`<div class="warm"><h3>Warm-up: ${d.warm.type}</h3><p>${d.warm.prompt}</p>${d.warm.text?`<p style="color:inherit">${d.warm.text}</p>`:''}${d.warm.model?`<div class="pm">${d.warm.model}</div><div class="pw m"></div>`:''}${d.warm.items?`<ol class="tf${d.warm.items.some(i=>i.q.replace(/<[^>]+>/g,'').length>24)?' long':''}">${d.warm.items.map(i=>`<li><span class="eq">${i.q.replace(/^<span class="eq">|<\/span>$/g,'')}</span><span class="pa">${i.a}</span></li>`).join('')}</ol>`:''}</div>`:'';
   const c=o.cool?d.cool:null,cool=c?`<div class="cool"><h3>Cool-down</h3><div class="pq">${c.q}${c.aline?' Explain or show your reasoning.':''}</div>${c.model?`<div class="pm">${c.model}</div>`:''}<div class="pw"></div><div class="pa">${c.a}</div></div>`:'';
   return `<article class="sheet t-${tier.id}${o.key?' key':''}" aria-label="${tier.name} worksheet">
@@ -3285,7 +3321,9 @@ function renderSheets(){
   $('sheets').innerHTML=show.map(t=>sheetHTML(std,t,dataFor(std,t,S.seed,S.count),{key:S.key,discreet:S.discreet,seed:S.seed,set:S.set,style:S.style,lang:S.lang,guide:S.guide,vocab:S.vocab,cool:S.cool,tools:S.tools})).join('');
   $('diff').innerHTML=`<h2>How the three versions of ${hdrCode(std,S.set).replace('CCSS.MATH.CONTENT.','')} differ</h2>${S.cool?'<p class="note">The cool-down is the same on all three versions, so you can compare results across the whole class.</p>':''}<div class="cols">${TIERS.map((t,i)=>`<div class="col"><h3><span style="color:var(--${t.id==='support'?'sup':t.id==='onlevel'?'onl':'str'})">${t.shape}</span>${t.name}</h3><p>${std.diff[i]}</p><ul>${t.bullets.map(b=>`<li>${b}</li>`).join('')}</ul></div>`).join('')}</div>`;
   {const one=S.view!=='all',nm=one?TIERS.find(t=>t.id===S.view).name:'';$('printstudents').textContent=one?`Print ${nm} sheet`:'Print all 3 sheets';$('printkeys').textContent=one?`Print ${nm} key`:'Print all 3 keys'}
-  $('opt-guide').checked=S.guide;$('opt-vocab').checked=S.vocab;$('opt-cool').checked=S.cool;{const has=(std.review?std.parts:[std]).some(s=>TOOL_STDS.has(s.code));$('opt-tool').value=S.tools;$('opt-tool').disabled=!has;$('toolnote').textContent=has?'Adds a blank tool under each ratio problem. Support fills in the labels and the first pair; Stretch students label it themselves.':'Tools are available for the grade 6 ratio standards so far.'}$('opt-vocab').disabled=!VOCAB[S.std];
+  $('opt-guide').checked=S.guide;$('opt-vocab').checked=S.vocab;$('opt-cool').checked=S.cool;{const ks=new Set((std.review?std.parts:[std]).flatMap(s=>TOOL_KINDS[s.code]||[])),sel=$('opt-tool');sel.value=S.tools;sel.disabled=!ks.size;
+    [...sel.options].forEach(o=>o.disabled=o.value!=='off'&&!ks.has(o.value));
+    $('toolnote').textContent=!ks.size?'Tools are available for grade 6 ratios and equations and grade 7 percents so far.':S.tools!=='off'&&!ks.has(S.tools)?`The ${TOOL_NAMES[S.tools]} isn't used with this standard. Try: ${[...ks].map(k=>TOOL_NAMES[k]).join(', ')}.`:'Adds a blank tool under each problem it fits. Support gets the most filled in; Stretch students draw their own.'}
   $('lang').value=S.lang;$('langnote').textContent=VOCAB[S.std]?'Adds the key words in this language. Print once per language; the problems stay the same.':'Key words are available for grade 6 so far.';
   $('set').value=S.set;$('curr').value=S.style;$('seed').value=S.seed;$('count').value=S.count;$('key').checked=S.key;$('discreet').checked=S.discreet;
   save();
