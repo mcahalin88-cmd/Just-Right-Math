@@ -157,6 +157,7 @@ dialog.report::backdrop{background:rgba(10,20,40,.45)}
 .pr{counter-increment:p;display:grid;grid-template-columns:1.9em minmax(0,1fr);gap:.2em .5em;align-content:start;break-inside:avoid}
 .pr::before{content:counter(p);grid-row:span 9;width:1.6em;height:1.6em;border-radius:50%;border:1.5px solid var(--p-ink);display:grid;place-items:center;font-weight:700;font-size:.85em;font-variant-numeric:tabular-nums}
 .pr.wide{grid-column:1/-1}
+.pr.side{grid-template-columns:1.9em minmax(0,1fr) auto}.pr.side>.ptool{grid-column:3;grid-row:1/span 8;padding-left:1.2em}.pr.side>:not(.ptool){grid-column:2}
 .ptool{overflow:visible}
 .mdl .tp{fill:var(--paper);stroke:var(--p-ink);stroke-width:1.6}.mdl .thin{stroke-width:.8;opacity:.6}
 .tblank.nlb{height:3.4em}
@@ -250,6 +251,7 @@ sup .box{width:.75em;height:.8em;vertical-align:baseline}
 .mdl .ln{stroke:var(--p-onl);stroke-width:2.5}
 .mdl .dash{stroke-dasharray:5 4}
 .mdl .svt.sm{font-size:10.5px}
+.mdl .cgl{font-size:14px;stroke:var(--paper);stroke-width:3.5px;paint-order:stroke;stroke-linejoin:round}
 .grp{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:8px 2px 0}
 .grp:first-child{margin-top:0}
 .aff{font-size:.6em;color:var(--p-soft);margin:0}
@@ -414,7 +416,7 @@ sup .box{width:.75em;height:.8em;vertical-align:baseline}
       <label class="toggle" for="opt-guide">Guided example (Support) <input type="checkbox" id="opt-guide"></label>
       <label class="toggle" for="opt-vocab">Key words <input type="checkbox" id="opt-vocab"></label>
       <label class="toggle" for="opt-cool">Cool-down <input type="checkbox" id="opt-cool"></label>
-      <div class="field toolf"><label for="opt-tool">Tools</label><select id="opt-tool"><option value="off">None</option><option value="rt">Ratio table</option><option value="dnl">Double number line</option><option value="tape">Tape diagram</option><option value="pct">Percent bar</option><option value="nl">Number line</option></select><p class="note" id="toolnote"></p></div>
+      <div class="field toolf"><label for="opt-tool">Tools</label><select id="opt-tool"><option value="off">None</option><option value="rt">Ratio table</option><option value="dnl">Double number line</option><option value="tape">Tape diagram</option><option value="pct">Percent bar</option><option value="nl">Number line</option><option value="cg">Coordinate grid</option></select><p class="note" id="toolnote"></p></div>
     </div>
 
 
@@ -715,8 +717,37 @@ function nlHTML(sp,tier){if(tier==='stretch')return blankTool('Draw a number lin
   labs.filter((l,i)=>labs.length<=12||Math.round(l[0])%2===0).forEach(([v,t])=>s+=`<text x="${X(v)}" y="42" text-anchor="middle" class="svt">${t}</text>`);
   if(sup&&sp.hint)s+=`<text x="${X(sp.hint[0])}" y="42" text-anchor="middle" class="svt">${sp.hint[1]}</text>`;
   return svg(s,44)}
-function pwFor(p,tier,kind){const t=toolFor(p,tier,kind),sp=p.space||'s';if(!t)return sp;if(kind==='nl')return tier==='stretch'?(sp==='l'?'s':'n'):sp==='l'?'m':sp==='m'?'s':'n';return sp==='l'?'m':sp}
+/* Coordinate grid tool */
+const CG_MODE={};
+[['pts1','5.G.A.1–2'],['pts','6.NS.C.6 6.NS.C.8 6.G.A.3 8.G.A.3 8.G.B.8'],['rel','5.OA.B.3 7.RP.A.2 8.EE.B.5 8.F.B.5'],['relp','8.SP.A.3'],['fn','8.F.A.3']]
+ .forEach(([m,cs])=>cs.split(' ').forEach(c=>{CG_MODE[c]=m;(TOOL_KINDS[c]=TOOL_KINDS[c]||[]).push('cg')}));
+TOOL_NAMES.cg='coordinate grid';
+const cgPairs=h=>[...nlTxt(h).matchAll(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g)].map(m=>[+m[1],+m[2]]);
+const niceStep=M=>[1,2,5,10,20,25,50,100,200,250,500,1000].find(s=>s*10>=M)||1000;
+function cgSpec(p,mode){const q=p.q,txt=nlTxt(q);
+  if(mode==='pts1'||mode==='pts'){const P=[...cgPairs(q),...cgPairs(p.a)];if(!P.length)return null;const m=Math.max(...P.flat().map(Math.abs));
+    if(mode==='pts1')return m<=10&&P.every(([x,y])=>x>=0&&y>=0)?{q1:true,n:10,lab:1}:null;
+    if(m>10)return null;const R=m<=6?6:10;return{R,lab:R===6?1:2}}
+  if(mode==='fn'){if(!/y\s*=/.test(txt))return null;return{R:6,lab:1}}
+  if(mode==='relp'){if(!cgPairs(q).length)return null;mode='rel'}
+  if(mode==='rel'){if(!/graph|sketch|y\s*=|[a-z]\s*=\s*-?\d|\(\s*-?\d+\s*,|pattern|proportional/i.test(txt))return null;
+    const ns=nlNums(q).map(Math.abs).filter(x=>x>0);return{q1:true,n:10,free:true,step:ns.length?niceStep(Math.max(...ns)):null}}
+  return null}
+function cgHTML(sp,tier){const sup=tier==='support',st=tier==='stretch',pad=20;
+  const lo=sp.q1?0:-sp.R,hi=sp.q1?sp.n:sp.R,N=hi-lo,c=220/N,G=N*c,W=G+2*pad+8,X=v=>pad+(v-lo)*c,Y=v=>pad+(hi-v)*c;
+  let s='';for(let i=0;i<=N;i++){const v=pad+i*c;s+=`<line x1="${v}" y1="${pad}" x2="${v}" y2="${pad+G}" class="gl"/><line x1="${pad}" y1="${v}" x2="${pad+G}" y2="${v}" class="gl"/>`}
+  s+=`<line x1="${X(lo)-(sp.q1?0:6)}" y1="${Y(0)}" x2="${X(hi)+8}" y2="${Y(0)}" class="stk"/><line x1="${X(0)}" y1="${Y(lo)+(sp.q1?0:6)}" x2="${X(0)}" y2="${Y(hi)-8}" class="stk"/>`;
+  s+=`<text x="${X(hi)+10}" y="${Y(0)+4}" class="svt cgl">${vt('x')}</text><text x="${X(0)+4}" y="${Y(hi)-8}" class="svt cgl">${vt('y')}</text>`;
+  const every=st||sp.free?0:sup?(N>12?2:1):(sp.q1?2:sp.R===6?2:5);
+  if(every)for(let v=lo;v<=hi;v++){if(v===0||v%every)continue;s+=`<text x="${X(v)}" y="${Y(0)+14}" text-anchor="middle" class="svt cgl">${I(v)}</text><text x="${X(0)-4}" y="${Y(v)+4}" text-anchor="end" class="svt cgl">${I(v)}</text>`}
+  s+=`<text x="${X(0)-4}" y="${Y(0)+14}" text-anchor="end" class="svt cgl">0</text>`;
+  const msg=sp.free?`Choose a scale. Label the axes.${sup&&sp.step?` Try counting by ${sp.step}s.`:''}`:st?'Number the axes.':'';
+  return (msg?`<div class="tlab">${msg}</div>`:'')+`<svg class="mdl cgt" viewBox="0 0 ${W} ${G+2*pad}" style="width:${sp.q1?11.5:12.5}em" role="img" aria-label="Coordinate grid">${s}</svg>`}
+function cgCap(probs,tier,kind){if(kind!=='cg')return probs;const fit=probs.map((p,i)=>!p.model&&toolFor(p,tier,'cg')?i:-1).filter(i=>i>=0),K=tier==='stretch'?3:4;if(fit.length<=K)return probs;
+  const keep=new Set(Array.from({length:K},(_,i)=>fit[Math.floor(i*fit.length/K)]));return probs.map((p,i)=>fit.includes(i)&&!keep.has(i)?{...p,_nocg:true}:p)}
+function pwFor(p,tier,kind){const t=toolFor(p,tier,kind),sp=p.space||'s';if(!t)return sp;if(kind==='nl')return tier==='stretch'?(sp==='l'?'s':'n'):sp==='l'?'m':sp==='m'?'s':'n';if(kind==='cg')return sp==='l'?'s':'n';return sp==='l'?'m':sp}
 function toolFor(p,tier,kind){if(!kind||kind==='off')return '';
+  if(kind==='cg'){if(p._nocg)return '';const m=CG_MODE[p.sc||(p.src&&p.src.code)];if(!m)return '';const sp=cgSpec(p,m);return sp?cgHTML(sp,tier):''}
   if(kind==='nl'){const m=NL_MODE[p.sc||(p.src&&p.src.code)];if(!m)return '';const sp=nlSpec(p,m);return sp?nlHTML(sp,tier):''}
   if((kind==='rt'||kind==='dnl')&&p.tool)return toolHTML(p.tool,tier,kind);
   if(kind==='tape'&&p.tape)return tapeHTML(p.tape,tier);
@@ -3530,7 +3561,7 @@ function sheetHTML(std,tier,d,o){
   const frames=q=>false&&ell&&ELL_CUE.test(q.replace(/<[^>]+>/g,''))?`<div class="frames"><b>Start with</b>${(FRAMES[std.code]||FRAMES_DEFAULT).map(f=>`“${f}”`).join(' &nbsp;or&nbsp; ')}</div>`:'';
   const plain=(p)=>{if(!(ell&&tier.id==='support'&&p.wide))return p.q;const parts=p.q.split(/(?<=[.?!])\s+(?=[A-Z])/);if(parts.length<2)return p.q;return parts.map(x=>`<span class="sl${/\?\s*$/.test(x)?' sq':''}">${x}</span>`).join('')};
   const ch=d.challenge?`<div class="chal"><h3>${im?'Are you ready for more?':'Think deeper'}</h3><p>${d.challenge.q}</p>${frames(d.challenge.q)}<div class="pw l"></div><div class="pa">${d.challenge.a}</div></div>`:'';
-  const li=d.probs.map(p=>`${p.sec?`<li class="rvh"><small>${o.set==='ny'?nyCode(p.sec.code).replace('NY-',''):p.sec.code}</small>${p.sec.title}</li>`:''}<li class="pr${p.wide?' wide':''}"><div class="pq">${p.tag?`<span class="tag">${p.tag}</span>`:''}${plain(p)}${im&&p.aline&&!/explain/i.test(p.q)?' Explain or show your reasoning.':''}</div>${frames(p.q)}${p.model?`<div class="pm">${p.model}</div>`:toolFor(p,tier.id,o.tools)?`<div class="pm ptool">${toolFor(p,tier.id,o.tools)}</div>`:''}${p.hint&&tier.id==='support'?`<div class="ph"><span>Hint</span>${p.hint}</div>`:''}<div class="pw ${pwFor(p,tier.id,o.tools)}"></div>${p.aline?`<div class="aline">Answer:<span class="line"></span></div>`:''}<div class="pa">${p.a}</div></li>`).join('');
+  const li=cgCap(d.probs,tier.id,o.tools).map(p=>`${p.sec?`<li class="rvh"><small>${o.set==='ny'?nyCode(p.sec.code).replace('NY-',''):p.sec.code}</small>${p.sec.title}</li>`:''}<li class="pr${p.wide?' wide':''}${p.wide&&o.tools==='cg'&&!p.model&&toolFor(p,tier.id,'cg')?' side':''}"><div class="pq">${p.tag?`<span class="tag">${p.tag}</span>`:''}${plain(p)}${im&&p.aline&&!/explain/i.test(p.q)?' Explain or show your reasoning.':''}</div>${frames(p.q)}${p.model?`<div class="pm">${p.model}</div>`:toolFor(p,tier.id,o.tools)?`<div class="pm ptool">${toolFor(p,tier.id,o.tools)}</div>`:''}${p.hint&&tier.id==='support'?`<div class="ph"><span>Hint</span>${p.hint}</div>`:''}<div class="pw ${pwFor(p,tier.id,o.tools)}"></div>${p.aline?`<div class="aline">Answer:<span class="line"></span></div>`:''}<div class="pa">${p.a}</div></li>`).join('');
   const warm='';const unusedWarm=d.warm?`<div class="warm"><h3>Warm-up: ${d.warm.type}</h3><p>${d.warm.prompt}</p>${d.warm.text?`<p style="color:inherit">${d.warm.text}</p>`:''}${d.warm.model?`<div class="pm">${d.warm.model}</div><div class="pw m"></div>`:''}${d.warm.items?`<ol class="tf${d.warm.items.some(i=>i.q.replace(/<[^>]+>/g,'').length>24)?' long':''}">${d.warm.items.map(i=>`<li><span class="eq">${i.q.replace(/^<span class="eq">|<\/span>$/g,'')}</span><span class="pa">${i.a}</span></li>`).join('')}</ol>`:''}</div>`:'';
   const c=o.cool?d.cool:null,cool=c?`<div class="cool"><h3>Cool-down</h3><div class="pq">${c.q}${c.aline?' Explain or show your reasoning.':''}</div>${c.model?`<div class="pm">${c.model}</div>`:''}<div class="pw"></div><div class="pa">${c.a}</div></div>`:'';
   return `<article class="sheet t-${tier.id}${o.key?' key':''}" aria-label="${tier.name} worksheet">
