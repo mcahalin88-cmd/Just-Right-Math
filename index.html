@@ -60,6 +60,8 @@ select,input[type=number]{background:var(--desk);border:1px solid var(--line);bo
 .seg{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;background:var(--desk);border:1px solid var(--line);border-radius:10px;padding:4px}
 .seg label{position:relative;text-align:center;border-radius:7px;padding:6px 0;cursor:pointer;font-weight:700;font-variant-numeric:tabular-nums}
 .seg input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.seg3{grid-template-columns:repeat(3,1fr)}
+.seg3 label{font-weight:600;font-size:12.5px;line-height:1.2;padding:6px 4px;display:flex;align-items:center;justify-content:center}
 .seg label:has(input:checked){background:var(--accent);color:var(--accent-ink)}
 .seg label:has(input:focus-visible){outline:3px solid var(--focus)}
 .stds{display:flex;flex-direction:column;gap:6px}
@@ -387,6 +389,12 @@ sup .box{width:.75em;height:.8em;vertical-align:baseline}
       <legend>Standard</legend>
       <div class="stds" id="stds"></div>
       <div class="revbar" id="revbar"></div>
+    </fieldset>
+
+    <fieldset class="field">
+      <legend>Problem mix</legend>
+      <div class="seg seg3" id="pmix"><label><input type="radio" name="pmix" value="comp">More computation</label><label><input type="radio" name="pmix" value="bal">Balanced</label><label><input type="radio" name="pmix" value="word">More word problems</label></div>
+      <p class="note" id="pmixnote"></p>
     </fieldset>
 
     <div class="field">
@@ -3157,8 +3165,8 @@ function build(std,tier,seed,N){
   const r=RNG(hash(std.code+tier.id)^seed),n=countFor(tier,N),mv=tier.id==='stretch'&&MOVES[std.code];
   let probs;
   if(mv){probs=draw(std.stretch,r,3,1,3,true);probs.push(mv.mistake(r),mv.backward(r),mv.many(r))}
-  else probs=tier.id==='stretch'?draw(std.stretch,r,n,2,6):draw(std[tier.id],r,n,3);
-  const out={probs,worked:tier.id==='support'?std.worked(r):null,challenge:tier.id==='stretch'?std.challenge(r):null};
+  else probs=tier.id==='stretch'?draw(std.stretch,r,n,2,6):mixDraw(std,tier.id,r,n);
+  const out={probs,kinds:probs.kinds,worked:tier.id==='support'?std.worked(r):null,challenge:tier.id==='stretch'?std.challenge(r):null};
   out.cool=std.onlevel(RNG(hash(std.code+'cool')^seed));
   if(out.worked){for(let i=1;i<12;i++){const w=std.worked(RNG(hash(std.code+'turn')^seed^i));if(w.q!==out.worked.q){out.turn=w;break}}
     if(!out.turn){const kk=p=>p.q+(p.model||'')+p.a,used=new Set(probs.map(kk)),cand=[];
@@ -3186,6 +3194,154 @@ const dataFor=(std,tier,seed,N,mix=S.mix!==false)=>std.review?buildReview(std,ti
 const hdrCode=(std,set)=>std.review?std.codes.map(c=>set==='ny'?nyCode(c):c).join(', '):set==='ny'?nyCode(std.code):'CCSS.MATH.CONTENT.'+std.code;
 const stag=(p,o)=>p&&p.src?`<span class="kstd">${o.set==='ny'?nyCode(p.src.code).replace('NY-',''):p.src.code}</span>`:'';
 {const e=STD.find(s=>s.code==='6.EE.B.7'),f=e.stretch;e.stretch=r=>TP(f(r),{k:'blank'})}
+/* Problem mix: extra problems so every grade 6 standard has both kinds.
+   word = word problems and short response; comp = computation and quick answers. f(r,sup) */
+const XW=(q,a,hint,sup)=>({...W(q,a),...(sup&&hint?{hint}:{})});
+const XC=(q,a,hint,sup,space='m')=>({q,a,space,...(sup&&hint?{hint}:{})});
+const EXTRA={
+'6.RP.A.3c':{word:[
+ (r,s)=>{const p=s?r.pick([10,25,50]):r.pick([15,20,30,40,60]),N=(s?r.int(2,12)*4:r.int(3,15)*20)*(p===15?4:1);return XW(`A shirt costs $${N}. It is on sale for ${p}% off. How much money do you save?`,`$${n2(p*N/100)}`,p===50?'50% is half.':p===25?'25% is one fourth.':'10% is one tenth. Divide by 10.',s)},
+ (r,s)=>{const N=s?r.pick([20,50,100]):r.pick([25,40,60,80,120,200]),p=s?r.pick([10,20,50]):r.pick([15,25,35,45,60,75]),k=p*N/100;
+   if(!Number.isInteger(k))return XW(`There are ${N*2} students in the 6th grade. 50% of them walk to school. How many students walk?`,`${N}`,'50% is half.',s);
+   return r.chance(.5)?XW(`There are ${N} students in the 6th grade. ${p}% of them walk to school. How many students walk?`,`${k} students`,`Find 10% first: ${N} ÷ 10 = ${N/10}.`,s):XW(`${k} of the ${N} students in the 6th grade walk to school. What percent of the students walk?`,`${p}%`,`Write ${k} out of ${N} as a fraction out of 100.`,s)}],
+ },
+'6.RP.A.3d':{word:[
+ (r,s)=>{const[b,sm,f,thing]=r.pick([['feet','inches',12,'A board'],['yards','feet',3,'A rope'],['meters','centimeters',100,'A hallway']]),n=s?r.int(2,6):r.int(4,15)+(r.chance(.4)?.5:0);return XW(`${thing} is ${n} ${b} long. How long is it in ${sm}?`,`${n*f} ${sm}`,`1 ${b.replace(/s$/,'').replace('fee','foo')} = ${f} ${sm}. Multiply by ${n}.`,s)},
+ (r,s)=>{const h=s?r.int(1,3):r.int(1,4),m=s?r.pick([0,30]):r.int(1,11)*5,t=h*60+m;return XW(`A movie is ${t} minutes long. How long is it in hours and minutes?`,`${h} ${h===1?'hour':'hours'}${m?` ${m} minutes`:''}`,'1 hour = 60 minutes. How many groups of 60 fit?',s)}]},
+'6.NS.A.1':{word:[
+ (r,s)=>{const w=s?r.int(2,5):r.int(3,8),b=s?r.pick([2,3,4]):r.pick([3,4,6,8]);return XW(`You have ${w} cups of trail mix. Each bag holds ${F(1,b)} cup. How many bags can you fill?`,`${w*b} bags`,`How many ${F(1,b)}s are in 1 cup? Then in ${w} cups?`,s)},
+ (r,s)=>{const[n,d,c,e]=s?r.pick([[3,4,1,8],[1,2,1,6],[2,3,1,6]]):r.pick([[3,4,3,8],[5,2,3,4],[9,4,3,8],[7,3,2,9]]);const q=n*e/(d*c);return XW(`A ribbon is ${fr(n,d)} yards long. It is cut into pieces that are each ${F(c,e)} yard long. How many pieces are there?`,`${fr(n*e,d*c)} ${q===1?'piece':'pieces'}`,`Find ${fr(n,d)} ÷ ${F(c,e)}.`,s)}]},
+'6.NS.B.2':{word:[
+ (r,s)=>{const k=s?r.pick([12,24,25]):r.int(18,48),q=s?r.int(12,40):r.int(45,180);return XW(`A school orders ${(k*q).toLocaleString('en-US')} pencils. They come in boxes of ${k}. How many boxes is that?`,`${q} boxes`,`Find ${k*q} ÷ ${k}.`,s)},
+ (r,s)=>{const k=s?12:r.pick([12,18,24,36]),q=s?r.int(15,60):r.int(80,250),rm=r.int(1,k-1);return XW(`A farm packs ${(k*q+rm).toLocaleString('en-US')} eggs into cartons of ${k}. How many full cartons are there? How many eggs are left over?`,`${q} full cartons, ${rm} left over`,`Divide by ${k}. The remainder is the eggs left over.`,s)}]},
+'6.NS.B.3':{word:[
+ (r,s)=>{const a=r.int(105,s?499:1999),b=r.int(105,s?499:999),pay=s?1000:2000;return XW(`A notebook costs ${money(a)} and a pen costs ${money(b)}. You pay with a $${pay/100} bill. How much change do you get?`,money(pay-a-b),'Add the two prices. Then subtract from the bill.',s)},
+ (r,s)=>{const pr=s?r.int(2,6)*50:r.int(120,480),lb=s?r.pick([2,3,4]):r.pick([1.5,2.5,3.5,0.75]);return XW(`Apples cost ${money(pr)} per pound. How much do ${lb} pounds cost?`,money(Math.round(pr*lb)),`Multiply ${money(pr)} by ${lb}.`,s)},
+ (r,s)=>{const n=s?r.pick([2,4]):r.pick([3,4,5,6]),each=s?r.int(3,12)*25:r.int(150,900);return XW(`${n} friends share a pizza bill of ${money(n*each)} equally. How much does each friend pay?`,money(each),`Divide ${money(n*each)} by ${n}.`,s)}]},
+'6.EE.A.3':{word:[
+ (r,s)=>{const a=s?r.int(2,5):r.int(3,9),b=r.int(2,9);return XW(`A rectangle is ${a} units wide and ${EQ(`${V('x')} + ${b}`)} units long. Write its area in two equivalent ways.`,`${a}(${V('x')} + ${b}) and ${lin(a,a*b)}`,`Area = width × length. Then use the distributive property.`,s)},
+ (r,s)=>{const n=s?r.int(2,4):r.int(3,8),f=r.int(2,6);return XW(`${n} friends each buy a movie ticket for ${V('t')} dollars and a snack for $${f}. Write two equivalent expressions for the total cost.`,`${n}(${V('t')} + ${f}) and ${n}${V('t')} + ${n*f}`,`Each friend spends ${V('t')} + ${f}. There are ${n} friends.`,s)}]},
+'6.G.A.1':{word:[
+ (r,s)=>{const b=s?r.int(2,8)*2:r.int(6,24),h=r.int(3,s?10:20);return XW(`A garden is shaped like a triangle with a base of ${b} feet and a height of ${h} feet. What is its area?`,`${n2(b*h/2)} square feet`,'Area of a triangle = ½ × base × height.',s)},
+ (r,s)=>{const b=r.int(4,s?10:18),h=r.int(3,s?8:12),c=s?2:r.int(2,6);return XW(`A patio is shaped like a parallelogram with a base of ${b} meters and a height of ${h} meters. Tiles cost $${c} per square meter. How much do the tiles cost?`,`$${b*h*c} (area ${b*h} square meters)`,'Area of a parallelogram = base × height. Then multiply by the cost.',s)}]},
+'6.SP.B.5c':{word:[
+ (r,s)=>{const[p]=two(r),k=5,m=r.int(s?6:70,s?9:92),d=s?[-2,-1,0,1,2]:r.shuffle([-6,-3,0,2,7]),L=d.map(x=>m+x);return XW(`${p}'s quiz scores were ${L.join(', ')}. What is ${p}'s mean score?`,`${m}`,`Add the ${k} scores, then divide by ${k}.`,s)},
+ (r,s)=>{const L=Array.from({length:s?5:7},()=>r.int(s?2:10,s?15:40)),o=L.slice().sort((a,b)=>a-b),med=o[(o.length-1)/2];return XW(`The number of points a player scored in each game: ${L.join(', ')}. Find the median and the range.`,`Median ${med}, range ${o[o.length-1]-o[0]}`,'Put the numbers in order. The median is in the middle.',s)}]},
+'6.EE.A.2c':{word:[
+ (r,s)=>{const a=s?r.int(2,5):r.int(4,12),b=s?r.int(2,9):r.int(10,30),h=s?r.int(2,5):r.int(3,8);return XW(`Renting a bike costs ${EQ(`${a}${V('h')} + ${b}`)} dollars for ${V('h')} hours. How much does it cost to rent a bike for ${h} hours?`,`$${a*h+b}`,`Replace ${V('h')} with ${h}. Multiply first, then add.`,s)},
+ (r,s)=>{const sd=s?r.int(2,6):r.int(5,15);return XW(`The area of a square is ${EQ(`${V('s')}<sup>2</sup>`)}, where ${V('s')} is the side length. Find the area of a square tile with sides of ${sd} inches.`,`${sd*sd} square inches`,`${V('s')}<sup>2</sup> means ${V('s')} × ${V('s')}.`,s)}]},
+'6.EE.B.7':{word:[
+ (r,s)=>{const[p]=two(r),k=s?r.int(2,6):r.int(4,12),x=s?r.int(3,10):r.int(6,25);return XW(`${p} bought ${k} packs of cards and got ${k*x} cards in all. Each pack has the same number of cards. Write and solve an equation to find how many cards are in each pack.`,`${k}${V('c')} = ${k*x}; ${x} cards`,`Let ${V('c')} be the cards in one pack. Divide both sides by ${k}.`,s)},
+ (r,s)=>{const[p]=two(r),h=s?r.int(20,60):r.int(80,160),g=s?r.int(5,20):r.int(12,45);return XW(`${p} grew ${g} centimeters this year and is now ${h+g} centimeters tall. Write and solve an equation to find ${p}'s height last year.`,`${V('h')} + ${g} = ${h+g}; ${h} centimeters`,`Let ${V('h')} be last year's height. Subtract ${g} from both sides.`,s)}]},
+/* word-only standards: add computation and quick answers */
+'6.RP.A.2':{comp:[
+ (r,s)=>{const n=s?r.int(2,5):r.int(3,9),u=s?r.int(2,9):r.int(6,25),[a,b,c]=r.pick([['miles','hours','miles per hour'],['dollars','pounds','dollars per pound'],['words','minutes','words per minute']]);return XC(`${EQ(`${n*u} ${a} in ${n} ${b} = ${BL(2.4)} ${c}`)}`,`${u} ${c}`,`Divide ${n*u} by ${n}.`,s)},
+ (r,s)=>{const a=s?r.int(2,6):r.int(3,12),b=until(()=>s?r.int(2,6):r.int(3,12),x=>x!==a);return XC(`The ratio is ${a} : ${b}. Find both unit rates.`,`${fr(a,b)} and ${fr(b,a)}`,`Divide ${a} by ${b}, then ${b} by ${a}.`,s)}]},
+'6.RP.A.3b':{comp:[
+ (r,s)=>{const n=s?r.int(2,5):r.int(3,8),c=s?r.int(1,9)*100:r.int(25,300)*5;return XC(EQ(`${money(n*c)} for ${n} = ${BL(2.6)} each`),money(c),`Divide by ${n}.`,s)},
+ (r,s)=>{const v=s?r.int(2,6)*10:r.int(25,75),t=s?r.int(2,4):r.pick([1.5,2.5,3,4.5]);return XC(EQ(`${v} miles per hour for ${t} hours = ${BL(2.4)} miles`),`${v*t} miles`,`Multiply ${v} × ${t}.`,s)}]},
+'6.EE.A.4':{comp:[
+ (r,s)=>{const a=r.int(2,9),b=r.int(2,9),c=r.int(1,9);return XC(EQ(`${a}${V('x')} + ${b}${V('x')} + ${c} = ${BL(3)}`),lin(a+b,c),'Combine the x terms.',s)},
+ (r,s)=>{const a=r.int(2,8),b=r.int(2,9);return XC(EQ(`${a}(${V('x')} + ${b}) = ${BL(3)}`),lin(a,a*b),`Multiply ${a} by each term.`,s)}]},
+'6.EE.B.6':{comp:[
+ (r,s)=>{const k=r.int(2,12),[ph,ex]=r.pick([[`${k} more than ${V('n')}`,`${V('n')} + ${k}`],[`${k} less than ${V('n')}`,`${V('n')} − ${k}`],[`${k} times ${V('n')}`,`${k}${V('n')}`],[`${V('n')} divided by ${k}`,`${V('n')} ÷ ${k}`]]);return XC(`Write an expression: ${ph}`,ex,'"Less than" means subtract from n.',s,'s')},
+ (r,s)=>{const a=r.int(2,9),b=r.int(1,20),n=r.int(2,10);return XC(`Find the value of ${EQ(`${a}${V('n')} + ${b}`)} when ${EQ(`${V('n')} = ${n}`)}.`,`${a*n+b}`,`Replace ${V('n')} with ${n}.`,s,'s')}]},
+'6.EE.C.9':{comp:[
+ (r,s)=>{const k=r.int(2,s?5:9),c=s?0:r.int(1,9),xs=[1,2,3,4],ys=xs.map(x=>k*x+c);return{...XC(`Complete the table for ${EQ(`${V('y')} = ${lin(k,c)}`)}.`,ys.join(', '),`Multiply each ${V('x')} by ${k}${c?`, then add ${c}`:''}.`,s,'s'),model:pTbl(xs,ys,xs.map(()=>false))}},
+ (r,s)=>{const k=r.int(2,9),c=r.int(0,9),x=r.int(2,12);return XC(`If ${EQ(`${V('y')} = ${lin(k,c)}`)}, find ${V('y')} when ${EQ(`${V('x')} = ${x}`)}.`,`${k*x+c}`,`Replace ${V('x')} with ${x}.`,s,'s')}]},
+'6.G.A.3':{comp:[
+ (r,s)=>{const x=r.int(-6,6),a=r.int(1,7),b=-r.int(1,7);return XC(`Find the distance between (${I(x)}, ${a}) and (${I(x)}, ${I(b)}).`,`${a-b} units`,'The points are on opposite sides of the x-axis. Add the distances to the axis.',s,'s')},
+ (r,s)=>{const y=r.int(-6,6),a=-r.int(1,7),b=r.int(1,7);return XC(`Find the length of the side from (${I(a)}, ${I(y)}) to (${b}, ${I(y)}).`,`${b-a} units`,'Count the units across the y-axis.',s,'s')}]},
+'6.SP.A.1':{comp:[
+ (r,s)=>{const L=[['How many pets does each student in our class have?',1],['How many days are in a week?',0],['How tall are the 6th graders at our school?',1],['What is the capital of New York?',0],['How many minutes do students spend on homework each night?',1],['How many players are on a basketball team on the court?',0]],[q,y]=r.pick(L);return XC(`Statistical question? Write yes or no. "${q}"`,y?'Yes':'No',"A statistical question has answers that vary.",s,'s')}]},
+'6.SP.1b':{comp:[
+ (r,s)=>{const L=[['Every 10th student who walks into school','random'],['The students in one homeroom','not random'],['Names drawn from a hat with every student’s name','random'],['Your five best friends','not random'],['Students picked by a random number generator','random']],[q,a]=r.pick(L);return XC(`Random sample or not? ${q}.`,a==='random'?'Random':'Not random',"Every student should have the same chance of being picked.",s,'s')},
+ (r,s)=>{const n=r.pick([20,25,40,50]),k=r.pick([2,4,5,10]),N=r.pick([200,400,500,600]),x=n/k*1;return XC(`In a random sample of ${n} students, ${x} like soccer. About how many of ${N} students like soccer?`,`${x*N/n}`,`${x} out of ${n} is the same fraction as ? out of ${N}.`,s,'s')}]},
+'6.SP.B.4':{comp:[
+ (r,s)=>{const L=Array.from({length:8},()=>r.int(10,39)),c=L.filter(x=>x<20).length;return XC(`Data: ${L.join(', ')}. How many values are in the interval 10–19?`,`${c}`,'Count the values from 10 up to 19.',s,'s')},
+ (r,s)=>{const m=r.int(3,8),L=r.shuffle([m,m,m,m-1,m+1,m+2,m-2].slice(0,6));return XC(`Data: ${L.join(', ')}. Which value would have the tallest stack in a dot plot?`,`${m}`,'Find the value that appears the most.',s,'s')}]},
+'6.SP.8':{comp:[
+ (r,s)=>{const[e,a]=r.pick([['an even number',F(1,2)],['a 5',F(1,6)],['a number greater than 4',F(1,3)],['a number less than 7','1'],['an 8','0']]);return XC(`A number cube is rolled. What is the probability of rolling ${e}?`,a,'There are 6 equally likely outcomes.',s,'s')},
+ (r,s)=>{const a=r.int(1,6),b=r.int(1,6);return XC(`A bag has ${a} red and ${b} blue marbles. What is the probability of picking red?`,fr(a,a+b),`There are ${a+b} marbles in all.`,s,'s')}]}
+};
+
+Object.assign(EXTRA,{
+'6.RP.A.1':{comp:[
+ (r,s)=>{const g=r.int(2,6),a=r.int(1,6)*g,b=until(()=>r.int(1,6)*g,x=>x!==a);return XC(`Write the ratio ${a} to ${b} two other ways.`,`${a} : ${b} and ${a} for every ${b}`,'Use a colon, or the words "for every."',s,'s')},
+ (r,s)=>{const a=r.int(2,7),b=until(()=>r.int(2,7),x=>x!==a),k=r.int(2,5);return XC(EQ(`${a} : ${b} = ${a*k} : ${BL(2)}`),`${b*k}`,`${a} was multiplied by ${k}. Do the same to ${b}.`,s,'s')}]},
+'6.NS.C.5':{comp:[
+ (r,s)=>{const n=r.int(1,40)*(r.chance(.5)?1:-1);return XC(`What is the opposite of ${I(n)}?`,I(-n),'The opposite is the same distance from 0 on the other side.',s,'s')},
+ (r,s)=>{const[t,v]=r.pick([['a gain of 12 yards',12],['a loss of 8 yards',-8],['15 feet below sea level',-15],['a deposit of $40',40],['a temperature of 6 degrees below zero',-6]]);return XC(`Write a number for ${t}.`,I(v),'Below, loss and down are negative.',s,'s')}]},
+'6.NS.C.8':{word:[
+ (r,s)=>{const y=r.int(-6,6),a=-r.int(1,8),b=r.int(1,8);return XW(`On a town map, the library is at (${I(a)}, ${I(y)}) and the park is at (${b}, ${I(y)}). Each unit is 1 block. How many blocks apart are they?`,`${b-a} blocks`,'The y-values match. Count across the y-axis.',s)},
+ (r,s)=>{const x=r.int(-6,6),a=r.int(1,8),b=-r.int(1,8);return XW(`A diver starts at (${I(x)}, ${a}) above the water and swims down to (${I(x)}, ${I(b)}). Each unit is 1 meter. How far did the diver go?`,`${a-b} meters`,'Add the distances above and below 0.',s)}]},
+'6.EE.A.1':{word:[
+ (r,s)=>{const e=s?r.int(2,4):r.int(3,6);return XW(`A plant doubles in height every week. It starts at 1 inch. Write its height after ${e} weeks as a power of 2, then find the value.`,`2<sup>${e}</sup> = ${2**e} inches`,`Multiply 2 by itself ${e} times.`,s)},
+ (r,s)=>{const sd=s?r.int(2,4):r.int(3,9);return XW(`A cube-shaped box has edges that are ${sd} inches long. Write its volume using an exponent, then find the value.`,`${sd}<sup>3</sup> = ${sd**3} cubic inches`,`Volume of a cube = edge × edge × edge.`,s)}]},
+'6.EE.A.2a':{comp:[
+ (r,s)=>{const a=r.int(2,9),b=r.int(2,9),c=r.int(1,9);return XC(`How many terms are in ${EQ(`${a}${V('x')} + ${b}${V('y')} + ${c}`)}? What is the coefficient of ${V('y')}?`,`3 terms; coefficient ${b}`,'Terms are separated by + or −.',s,'s')},
+ (r,s)=>{const k=r.int(2,12),[ph,ex]=r.pick([[`the sum of ${V('y')} and ${k}`,`${V('y')} + ${k}`],[`${k} less than ${V('y')}`,`${V('y')} − ${k}`],[`the product of ${k} and ${V('y')}`,`${k}${V('y')}`],[`${V('y')} divided by ${k}`,`${V('y')} ÷ ${k}`]]);return XC(`Write an expression for ${ph}.`,ex,'Sum means add. Product means multiply.',s,'s')}]},
+'6.EE.B.5':{comp:[
+ (r,s)=>{const a=r.int(2,6),x=r.int(2,9),b=r.int(1,12),t=r.chance(.5)?x:x+1;return XC(`Is ${EQ(`${V('x')} = ${t}`)} a solution to ${EQ(`${a}${V('x')} + ${b} = ${a*x+b}`)}?`,t===x?'Yes':'No',`Replace ${V('x')} with ${t} and check.`,s,'s')},
+ (r,s)=>{const k=r.int(3,15),opts=[k-2,k,k+3];return XC(`Which value makes ${EQ(`${V('n')} + 4 = ${k+4}`)} true: ${opts.join(', ')}?`,`${k}`,'Try each value.',s,'s')}]},
+'6.EE.B.8':{comp:[
+ (r,s)=>{const k=r.int(2,15),[sym,t]=r.pick([['&gt;',k+r.int(1,4)],['&gt;',k-r.int(1,3)],['≤',k],['&lt;',k+2]]),ok=sym==='&gt;'?t>k:sym==='≤'?t<=k:t<k;return XC(`Is ${t} a solution to ${EQ(`${V('x')} ${sym} ${k}`)}?`,ok?'Yes':'No','Put the number in for x. Is it true?',s,'s')},
+ (r,s)=>{const k=r.int(-5,12),[ph,sym]=r.pick([['at least','≥'],['at most','≤'],['more than','&gt;'],['less than','&lt;']]);return XC(`Write an inequality: ${V('x')} is ${ph} ${I(k)}.`,`${V('x')} ${sym} ${I(k)}`,'"At least" includes the number.',s,'s')}]},
+'6.G.A.2':{comp:[
+ (r,s)=>{const l=r.int(2,8)+.5,w=r.int(2,6),h=r.int(2,5);return XC(EQ(`${fr(l*2,2)} × ${w} × ${h} = ${BL(3)}`)+' cubic units',`${n2(l*w*h)}`,'Multiply in any order.',s,'s')},
+ (r,s)=>{const l=r.int(2,9),w=r.int(2,6),h=r.pick([.5,1.5,2.5]);return XC(`Find the volume of a box ${l} ft by ${w} ft by ${fr(h*2,2)} ft.`,`${n2(l*w*h)} cubic feet`,'V = l × w × h',s,'s')}]}});
+
+/* more contexts so word problems don't repeat */
+const XP=(code,k,...fns)=>EXTRA[code][k].push(...fns);
+XP('6.EE.B.7','word',
+ (r,s)=>{const[c,u,w]=r.pick([['A baker','muffins','trays'],['A teacher','markers','boxes'],['A coach','water bottles','cases'],['A librarian','books','shelves']]),k=s?r.int(2,6):r.int(4,12),x=s?r.int(3,10):r.int(6,25);return XW(`${c} puts the same number of ${u} on each of ${k} ${w}. There are ${k*x} ${u} in all. Write and solve an equation to find how many ${u} are on each of the ${w}.`,`${k}${V('x')} = ${k*x}; ${x} ${u}`,`Let ${V('x')} be the ${u} on one of the ${w}. Divide both sides by ${k}.`,s)},
+ (r,s)=>{const[p]=two(r),a=s?r.int(5,30):r.int(20,90),b=s?r.int(5,30):r.int(15,80);return XW(`After spending $${b}, ${p} has $${a} left. Write and solve an equation to find how much money ${p} had at first.`,`${V('m')} − ${b} = ${a}; $${a+b}`,`Let ${V('m')} be the money at first. Add ${b} to both sides.`,s)},
+ (r,s)=>{const L=s?r.int(4,12):r.int(10,40),k=s?r.int(2,4):r.int(3,8);return XW(`A pool is ${L*k} meters long. That is ${k} times as long as a hot tub. Write and solve an equation to find the length of the hot tub.`,`${k}${V('h')} = ${L*k}; ${L} meters`,`Let ${V('h')} be the hot tub's length. Divide both sides by ${k}.`,s)});
+
+XP('6.RP.A.3c','word',
+ (r,s)=>{const p=s?r.pick([10,50]):r.pick([20,25,40,75]),N=s?r.int(2,9)*10:r.int(2,12)*20;return XW(`A water bottle holds ${N} ounces. It is ${p}% full. How many ounces of water are in it?`,`${p*N/100} ounces`,p===50?'50% is half.':'10% is one tenth.',s)},
+ (r,s)=>{const p=s?r.pick([10,20,50]):r.pick([20,25,40]),part=s?r.int(2,9):r.int(3,15);return XW(`A team won ${part} games. That is ${p}% of the games it played. How many games did it play?`,`${part*100/p} games`,`${part} is ${p}%. Find 100%.`,s)});
+XP('6.RP.A.3d','word',
+ (r,s)=>{const q=s?r.int(2,5):r.int(3,12);return XW(`A recipe makes ${q} quarts of soup. How many cups is that? (1 quart = 4 cups)`,`${q*4} cups`,'Multiply by 4.',s)},
+ (r,s)=>{const kg=s?r.int(2,6):r.int(3,15)+(r.chance(.5)?.5:0);return XW(`A dog weighs ${kg} kilograms. How many grams is that?`,`${kg*1000} grams`,'1 kilogram = 1,000 grams.',s)});
+XP('6.NS.A.1','word',
+ (r,s)=>{const[n,d]=s?r.pick([[1,2],[3,4],[1,3]]):r.pick([[3,4],[2,3],[5,6]]),k=s?r.int(2,4):r.int(3,6);return XW(`${fr(n*k,d)} pounds of clay is shared equally by ${k} students. How much clay does each student get?`,`${fr(n,d)} pound`,`Divide ${fr(n*k,d)} by ${k}.`,s)},
+ (r,s)=>{const[a,b,c,d]=s?r.pick([[1,2,1,4],[3,4,1,4],[2,3,1,3]]):r.pick([[3,4,3,8],[5,6,1,3],[2,3,4,9]]);return XW(`A rectangle has an area of ${F(a,b)} square foot and a width of ${F(c,d)} foot. How long is it?`,`${fr(a*d,b*c)} feet`,`Length = area ÷ width.`,s)});
+XP('6.NS.B.2','word',
+ (r,s)=>{const k=s?r.int(12,30):r.int(24,65),q=s?r.int(10,40):r.int(25,90);return XW(`A theater has ${(k*q).toLocaleString('en-US')} seats in ${k} equal rows. How many seats are in each row?`,`${q} seats`,`Find ${k*q} ÷ ${k}.`,s)},
+ (r,s)=>{const k=s?r.int(12,20):r.int(14,32),q=s?r.int(10,30):r.int(20,60),rm=r.int(1,k-1);return XW(`${k*q+rm} students are going on a trip. Each bus holds ${k} students. How many buses are needed?`,`${q+1} buses`,'If there are students left over, they need one more bus.',s)});
+XP('6.NS.B.3','word',
+ (r,s)=>{const g=s?r.pick([10,12,15]):r.pick([8.5,12.4,15.8]),pr=s?r.pick([3,4]):r.pick([3.49,3.89,4.15]);return XW(`A car uses ${g} gallons of gas. Gas costs $${pr} per gallon. What is the cost?`,money(Math.round(g*pr*100)),`Multiply ${g} × ${pr}.`,s)},
+ (r,s)=>{const L=s?r.pick([2.5,3.6,4.8]):r.pick([12.75,9.6,15.3]),k=s?2:r.pick([3,5,6]);return XW(`A ${L}-meter rope is cut into ${k} equal pieces. How long is each piece?`,`${n2(L/k)} meters`,`Divide ${L} by ${k}.`,s)});
+XP('6.EE.A.3','word',
+ (r,s)=>{const n=s?r.int(2,4):r.int(3,7),a=r.int(2,6);return XW(`Each of ${n} gift bags has ${a} stickers and ${V('p')} pencils. Write two equivalent expressions for the total number of items.`,`${n}(${a} + ${V('p')}) and ${n*a} + ${n}${V('p')}`,`One bag has ${a} + ${V('p')} items.`,s)},
+ (r,s)=>{const sd=r.int(2,9);return XW(`A square garden has sides of ${EQ(`${V('x')} + ${sd}`)} feet. Write two equivalent expressions for the distance around the garden.`,`4(${V('x')} + ${sd}) and 4${V('x')} + ${4*sd}`,'A square has 4 equal sides.',s)});
+XP('6.G.A.1','word',
+ (r,s)=>{const a=s?r.int(2,6)*2:r.int(4,14),b=r.int(a+2,a+10),h=r.int(3,s?8:12);return XW(`A table top is a trapezoid. Its parallel sides are ${a} feet and ${b} feet, and its height is ${h} feet. What is its area?`,`${n2((a+b)*h/2)} square feet`,'Split it into a rectangle and triangles, or use ½ × (base 1 + base 2) × height.',s)},
+ (r,s)=>{const b=s?r.int(2,6)*2:r.int(4,16),h=r.int(3,s?10:16);return XW(`A sail is a right triangle. One side along the mast is ${h} feet and the bottom edge is ${b} feet. How much fabric is in the sail?`,`${n2(b*h/2)} square feet`,'Area of a triangle = ½ × base × height.',s)});
+XP('6.SP.B.5c','word',
+ (r,s)=>{const m=s?r.int(4,9):r.int(12,30),L=meanSet(r,s?4:6,m,s?2:5);return XW(`The number of books students read over the summer: ${L.join(', ')}. What is the mean number of books?`,`${m}`,`Add, then divide by ${L.length}.`,s)},
+ (r,s)=>{const L=Array.from({length:s?5:7},()=>r.int(s?50:55,s?70:95)),o=L.slice().sort((a,b)=>a-b);return XW(`Daily high temperatures (°F) for a week: ${L.join(', ')}. Find the median and the range.`,`Median ${o[(o.length-1)/2]}, range ${o[o.length-1]-o[0]}`,'Order the numbers first.',s)});
+XP('6.EE.A.2c','word',
+ (r,s)=>{const a=s?r.int(2,5):r.int(5,15),b=s?r.int(5,20):r.int(10,40),m=s?r.int(2,6):r.int(4,12);return XW(`A phone plan costs ${EQ(`${b} + ${a}${V('g')}`)} dollars a month, where ${V('g')} is gigabytes used. What does it cost for ${m} gigabytes?`,`$${b+a*m}`,`Multiply ${a} × ${m} first, then add ${b}.`,s)},
+ (r,s)=>{const l=r.int(3,s?9:20),w=r.int(2,s?8:15);return XW(`The perimeter of a rectangle is ${EQ(`2${V('l')} + 2${V('w')}`)}. Find the perimeter of a rug that is ${l} feet long and ${w} feet wide.`,`${2*l+2*w} feet`,`Replace ${V('l')} with ${l} and ${V('w')} with ${w}.`,s)});
+XP('6.NS.C.8','word',
+ (r,s)=>{const x=-r.int(1,8),y=r.int(1,8),x2=r.int(1,8);return XW(`On a grid, a robot moves from (${I(x)}, ${y}) to (${x2}, ${y}). Each unit is 1 foot. How far does the robot move?`,`${x2-x} feet`,'The y-values match. Count across the y-axis.',s)});
+XP('6.EE.A.1','word',
+ (r,s)=>{const e=s?r.int(2,3):r.int(3,5);return XW(`A message is sent to 3 people. Each person sends it to 3 more people, and so on. Write the number of people in round ${e} as a power of 3, then find the value.`,`3<sup>${e}</sup> = ${3**e} people`,`Multiply 3 by itself ${e} times.`,s)});
+/* Problem mix: Balanced / More computation / More word problems (Support and On Level) */
+let PMIX='bal';
+const isWord=p=>p.kind?p.kind==='word':!!(p.wide||(p.q.replace(/<[^>]+>/g,' ').match(/[A-Za-z]{3,}/g)||[]).length>=6);
+function mixDraw(std,tier,r,n){
+  const L={comp:[],word:[]};draw(std[tier],r,n*2,3,n).forEach(p=>L[isWord(p)?'word':'comp'].push(p));
+  const ex=EXTRA[std.code],sup=tier==='support';
+  if(ex)for(const k of ['comp','word'])if(ex[k]){const seen=new Set(L[k].map(qkey));
+    draw(rr=>({...rr.pick(ex[k])(rr,sup),kind:k}),r,n,2,Math.ceil(n*.75)).forEach(p=>{if(!seen.has(qkey(p)))L[k].push(p)})}
+  if(ex)['comp','word'].forEach(k=>L[k]=r.shuffle(L[k]));
+  const kinds={comp:L.comp.length>0,word:L.word.length>0};
+  let w=Math.round(n*(PMIX==='word'?.75:PMIX==='comp'?.25:.5));
+  w=Math.max(n-L.comp.length,Math.min(w,L.word.length));
+  const probs=[...L.comp.slice(0,n-w),...L.word.slice(0,w)];probs.kinds=kinds;return probs}
 let STYLE='im';
 
 const TFP='Decide if each statement is true or false. Be prepared to explain your reasoning.';
@@ -3289,7 +3445,7 @@ function sheetHTML(std,tier,d,o){
 
 /* ================= app ================= */
 const $=id=>document.getElementById(id);
-const DEF={tools:'off',picks:[],mix:true,grade:7,std:'7.EE.B.4a',view:'support',count:12,key:false,discreet:true,seed:4821,set:'ny',style:'im',lang:'en',guide:true,vocab:false,cool:false};
+const DEF={pmix:'bal',tools:'off',picks:[],mix:true,grade:7,std:'7.EE.B.4a',view:'support',count:12,key:false,discreet:true,seed:4821,set:'ny',style:'im',lang:'en',guide:true,vocab:false,cool:false};
 let S={...DEF};
 try{const s=JSON.parse(localStorage.getItem('jrm-state')||'null');if(s&&STD.some(x=>x.code===s.std))S={...DEF,...s}}catch(e){}
 try{const raw=JSON.parse(localStorage.getItem('jrm-state')||'{}');if(S.lang!=='en'&&!('vocab' in raw))S.vocab=true}catch(e){}
@@ -3313,7 +3469,7 @@ function renderStds(){const groups=unitGroups(),cur=groups.find(g=>g.items.some(
   rb.innerHTML=rv?`<b>${P.length} standards · Unit review</b><div class="rvrow"><label class="tg"><input type="checkbox" id="opt-mix"${S.mix!==false?' checked':''}> Mix On Level and Stretch problems</label><button type="button" id="revclear">Clear</button></div>`:P.length===1?'Check one more standard to make a unit review sheet.':'Check 2 to 4 standards to make a unit review sheet.'}
 function renderSheets(){
   const std=cur();
-  STYLE=S.style;SET=S.set;NAMES=S.style==='im'?IM_NAMES:GEN_NAMES;
+  STYLE=S.style;SET=S.set;PMIX=S.pmix||'bal';NAMES=S.style==='im'?IM_NAMES:GEN_NAMES;
   TIERS.forEach(t=>{$('n-'+t.id).textContent=dataFor(std,t,S.seed,S.count).probs.length+(t.id==='stretch'?'+1':'')});
   document.querySelectorAll('input[name=view]').forEach(i=>i.checked=i.value===S.view);
   const show=S.view==='all'?TIERS:TIERS.filter(t=>t.id===S.view);
@@ -3324,6 +3480,10 @@ function renderSheets(){
   $('opt-guide').checked=S.guide;$('opt-vocab').checked=S.vocab;$('opt-cool').checked=S.cool;{const ks=new Set((std.review?std.parts:[std]).flatMap(s=>TOOL_KINDS[s.code]||[])),sel=$('opt-tool');sel.value=S.tools;sel.disabled=!ks.size;
     [...sel.options].forEach(o=>o.disabled=o.value!=='off'&&!ks.has(o.value));
     $('toolnote').textContent=!ks.size?'Tools are available for grade 6 ratios and equations and grade 7 percents so far.':S.tools!=='off'&&!ks.has(S.tools)?`The ${TOOL_NAMES[S.tools]} isn't used with this standard. Try: ${[...ks].map(k=>TOOL_NAMES[k]).join(', ')}.`:'Adds a blank tool under each problem it fits. Support gets the most filled in; Stretch students draw their own.'}
+  {const pm=$('pmix');document.querySelectorAll('input[name=pmix]').forEach(i=>i.checked=i.value===PMIX);
+    if(std.review){pm.parentNode.querySelectorAll('input').forEach(i=>i.disabled=true);$('pmixnote').textContent='Unit reviews use each standard’s usual mix.'}
+    else{pm.parentNode.querySelectorAll('input').forEach(i=>i.disabled=false);const gaps=TIERS.filter(t=>t.id!=='stretch'&&(S.view==='all'||S.view===t.id)).map(t=>{const d=dataFor(std,t,S.seed,S.count).kinds;return d&&!(d.comp&&d.word)?`${t.name} only has ${d.comp?'computation':'word'} problems for this standard so far.`:''}).filter(Boolean);
+      $('pmixnote').textContent=gaps.length?gaps.join(' '):'Sets the mix on Support and On Level. Computation comes first, then word problems. Stretch stays the same.'}}
   $('lang').value=S.lang;$('langnote').textContent=VOCAB[S.std]?'Adds the key words in this language. Print once per language; the problems stay the same.':'Key words are available for grade 6 so far.';
   $('set').value=S.set;$('curr').value=S.style;$('seed').value=S.seed;$('count').value=S.count;$('key').checked=S.key;$('discreet').checked=S.discreet;
   save();
@@ -3336,6 +3496,7 @@ $('lang').addEventListener('change',e=>{S.lang=e.target.value;if(S.lang!=='en')S
 $('opt-guide').addEventListener('change',e=>{S.guide=e.target.checked;renderSheets()});
 $('opt-vocab').addEventListener('change',e=>{S.vocab=e.target.checked;renderSheets()});
 $('opt-cool').addEventListener('change',e=>{S.cool=e.target.checked;renderSheets()});
+document.querySelectorAll('input[name=pmix]').forEach(i=>i.addEventListener('change',e=>{S.pmix=e.target.value;renderSheets()}));
 $('opt-tool').addEventListener('change',e=>{S.tools=e.target.value;renderSheets()});
 $('curr').addEventListener('change',e=>{S.picks=[];S.pend=[];S.style=e.target.value;renderStds();renderSheets()});
 $('stds').addEventListener('change',e=>{const t=e.target;
