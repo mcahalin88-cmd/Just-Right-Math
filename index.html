@@ -157,7 +157,7 @@ dialog.report::backdrop{background:rgba(10,20,40,.45)}
 .pr{counter-increment:p;display:grid;grid-template-columns:1.9em minmax(0,1fr);gap:.2em .5em;align-content:start;break-inside:avoid}
 .pr::before{content:counter(p);grid-row:span 9;width:1.6em;height:1.6em;border-radius:50%;border:1.5px solid var(--p-ink);display:grid;place-items:center;font-weight:700;font-size:.85em;font-variant-numeric:tabular-nums}
 .pr.wide{grid-column:1/-1}
-.pr.side{grid-template-columns:1.9em minmax(0,1fr) auto}.pr.side>.ptool{grid-column:3;grid-row:1/span 8;padding-left:1.2em}.pr.side>:not(.ptool){grid-column:2}
+.pr.side{grid-template-columns:1.9em minmax(0,1fr) auto}.pr.side.nbs{grid-template-columns:1.9em minmax(0,max-content) max-content;justify-content:start}.pr.side.nbs>.ptool{padding-left:.7em}.pr.nbs svg.tfm{max-width:11.6em}.tblank.nbb{height:3em;width:8.5em}.pr.side>.ptool{grid-column:3;grid-row:1/span 8;padding-left:1.2em}.pr.side>:not(.ptool){grid-column:2}
 .ptool{overflow:visible}
 .mdl .tp{fill:var(--paper);stroke:var(--p-ink);stroke-width:1.6}.mdl .thin{stroke-width:.8;opacity:.6}
 .tblank.nlb{height:3.4em}
@@ -418,7 +418,7 @@ sup .box{width:.75em;height:.8em;vertical-align:baseline}
       <label class="toggle" for="opt-guide">Guided example (Support) <input type="checkbox" id="opt-guide"></label>
       <label class="toggle" for="opt-vocab">Key words <input type="checkbox" id="opt-vocab"></label>
       <label class="toggle" for="opt-cool">Cool-down <input type="checkbox" id="opt-cool"></label>
-      <div class="field toolf"><label for="opt-tool">Tools</label><select id="opt-tool"><option value="off">None</option><option value="rt">Ratio table</option><option value="dnl">Double number line</option><option value="tape">Tape diagram</option><option value="pct">Percent bar</option><option value="nl">Number line</option><option value="cg">Coordinate grid</option><option value="area">Area model</option><option value="fs">Fraction strips</option><option value="xy">x-y table</option></select><p class="note" id="toolnote"></p></div>
+      <div class="field toolf"><label for="opt-tool">Tools</label><select id="opt-tool"><option value="off">None</option><option value="rt">Ratio table</option><option value="dnl">Double number line</option><option value="tape">Tape diagram</option><option value="pct">Percent bar</option><option value="nl">Number line</option><option value="cg">Coordinate grid</option><option value="area">Area model</option><option value="fs">Fraction strips</option><option value="xy">x-y table</option><option value="tf">Ten frame</option><option value="nb">Number bond</option></select><p class="note" id="toolnote"></p></div>
     </div>
 
 
@@ -887,10 +887,47 @@ function xySpec(p){const h=String(p.q).replace(/<sup>(\d)<\/sup>/g,'^$1'),t=tTxt
 function xyHTML(sp,tier){if(tier==='stretch')return blankTool('Make a table. Label it.').replace('class="tblank"','class="tblank nlb"');
   const sup=tier==='support',show=sup?sp.sup:sp.onl,n=Math.max(5,...sp.vals.map(v=>v.length)),th=r=>sp.italic&&/^[a-z]$/.test(r)?V(r):r;
   return `<table class="rt rtb xyt">${sp.rows.map((r,i)=>`<tr><th>${th(r)}</th>${Array.from({length:n},(_,j)=>`<td>${j<show[i]&&sp.vals[i][j]!=null?sp.vals[i][j]:''}</td>`).join('')}</tr>`).join('')}</table>`}
+/* ten frame and number bond tools (grades 1-2 facts) */
+const TF_STD='1.OA.A.1 1.OA.A.2 1.OA.B.4 1.OA.C.6 1.OA.D.8 2.OA.B.2'.split(' ');
+const NB_STD='1.OA.A.1 1.OA.A.2 1.OA.B.4 1.OA.C.6 1.OA.D.8 2.OA.B.2 2.OA.A.1 2.MD.B.5'.split(' ');
+TF_STD.forEach(c=>{(TOOL_KINDS[c]=TOOL_KINDS[c]||[]).push('tf')});
+NB_STD.forEach(c=>{(TOOL_KINDS[c]=TOOL_KINDS[c]||[]).push('nb')});
+TOOL_NAMES.tf='ten frame';TOOL_NAMES.nb='number bond';
+/* part-whole facts: {parts:[..], whole, take} with '?' for the unknown */
+function factInfer(p){const t=tTxt(p.q).replace(/\s+/g,' ').trim();let m;
+  if((m=t.match(/^(?:Add )?(\d+) \+ (\d+) \+ (\d+)(?: = \?|\.)/)))return{parts:[m[1],m[2],m[3]],whole:'?'};
+  if((m=t.match(/has (\d+) red, (\d+) blue and (\d+) green/)))return{parts:[m[1],m[2],m[3]],whole:'?'};
+  if((m=t.match(/^If (\d+) \+ (\d+) = (\d+), what are/)))return{parts:[m[1],m[2]],whole:m[3],known:1};
+  if((m=t.match(/^(\?|\d+) − (\?|\d+) = (\?|\d+)$/)))return{parts:[m[2],m[3]],whole:m[1],take:m[1]!=='?'};
+  if(/^\S+ \+ \S+ = \S+ \+ \S+$/.test(t)||/^True or false/.test(t))return null;
+  const s=tapeInfer(p);if(!s)return null;
+  if(s.k==='add')return{parts:[String(s.a),String(s.b)],whole:String(s.whole),take:s.whole!=='?'&&s.b==='?'&&/−|gives away|left|ate|eats|takes|cuts off/.test(t)};
+  if(s.k==='cmp')return{parts:[String(s.small),'?'],whole:String(s.big),cmp:[+s.big,+s.small]};
+  return null}
+function factNums(f){const v=[...f.parts,f.whole].filter(x=>x!=='?').map(Number);if(v.some(x=>!Number.isInteger(x)||x<0))return null;return v}
+function tfSpec(p){const f=factInfer(p);if(!f||f.known)return null;const v=factNums(f);if(!v)return null;
+  const tot=f.whole!=='?'?+f.whole:f.parts.every(x=>x!=='?')?f.parts.reduce((a,b)=>a+ +b,0):null;if(tot==null||tot>20||tot<1)return null;
+  if(f.cmp)return{cmp:f.cmp,n:f.cmp[0]>10?2:1};
+  const fill=f.take?+f.whole:f.parts[0]!=='?'?+f.parts[0]:f.parts[1]!=='?'&&f.whole!=='?'?+f.parts[1]:0;
+  return{n:tot>10?2:1,fill}}
+function tfFrame(x,y,n){let s='';for(let i=0;i<10;i++){const cx=x+(i%5)*20,cy=y+Math.floor(i/5)*20;s+=`<rect x="${cx}" y="${cy}" width="20" height="20" class="un"/>`+(i<n?`<circle cx="${cx+10}" cy="${cy+10}" r="6.5" class="dot"/>`:'')}return s}
+function tfHTML(sp,tier){const sup=tier==='support';let s='',W,H;
+  if(sp.cmp){W=sp.n*100+(sp.n-1)*12+4;H=92;[0,1].forEach(j=>{const f=sup?sp.cmp[j]:0,y=2+j*48;s+=tfFrame(2,y,Math.min(f,10))+(sp.n>1?tfFrame(114,y,Math.max(0,f-10)):'')})}
+  else{const f=sup?sp.fill:0;W=sp.n*100+(sp.n-1)*12+4;H=44;s=tfFrame(2,2,Math.min(f,10))+(sp.n>1?tfFrame(114,2,Math.max(0,f-10)):'')}
+  return `<svg class="mdl tfm" viewBox="0 0 ${W} ${H}" style="width:${(W/15.5).toFixed(2)}em" role="img" aria-label="Ten frame">${s}</svg>`}
+function nbSpec(p){const f=factInfer(p);if(!f)return null;const v=factNums(f);if(!v||Math.max(...v)>999)return null;return f}
+function nbHTML(f,tier){if(tier==='stretch')return blankTool('Draw a number bond.').replace('class="tblank"','class="tblank nbb"');
+  const sup=tier==='support',k=f.parts.length,W=k===3?150:120,H=80,r=16,cx=W/2,lab=v=>sup&&v!=='?'?v:'',fs=x=>` style="font-size:${String(x).length>2?13:17}px"`;
+  const px=k===3?[22,75,128]:[26,94];let s=`<circle cx="${cx}" cy="${r+2}" r="${r+1}" class="un"/>`;
+  px.forEach(x=>{s+=`<line x1="${cx+(x-cx)*.28}" y1="${r+2+r*.95}" x2="${x+(cx-x)*.22}" y2="${H-r-2-r*.8}" class="stk" style="stroke-width:1.3"/><circle cx="${x}" cy="${H-r-2}" r="${r}" class="un"/>`});
+  s+=`<text x="${cx}" y="${r+8}" text-anchor="middle" class="svt"${fs(f.whole)}>${lab(f.whole)}</text>`;f.parts.forEach((v,i)=>{s+=`<text x="${px[i]}" y="${H-r+4}" text-anchor="middle" class="svt"${fs(v)}>${lab(v)}</text>`});
+  return `<svg class="mdl nbm" viewBox="0 0 ${W} ${H}" style="width:${(W/17).toFixed(2)}em" role="img" aria-label="Number bond">${s}</svg>`}
 function cgCap(probs,tier,kind){if(kind!=='cg')return probs;const fit=probs.map((p,i)=>!p.model&&toolFor(p,tier,'cg')?i:-1).filter(i=>i>=0),K=tier==='stretch'?3:4;if(fit.length<=K)return probs;
   const keep=new Set(Array.from({length:K},(_,i)=>fit[Math.floor(i*fit.length/K)]));return probs.map((p,i)=>fit.includes(i)&&!keep.has(i)?{...p,_nocg:true}:p)}
-function pwFor(p,tier,kind){const t=toolFor(p,tier,kind),sp=p.space||'s';if(!t)return sp;if(kind==='nl')return tier==='stretch'?(sp==='l'?'s':'n'):sp==='l'?'m':sp==='m'?'s':'n';if(kind==='cg')return sp==='l'?'s':'n';if(kind==='tape'||kind==='area'||kind==='fs'||kind==='xy')return tier==='stretch'&&sp!=='l'?'n':sp==='l'?'s':'n';return sp==='l'?'m':sp}
+function pwFor(p,tier,kind){const t=toolFor(p,tier,kind),sp=p.space||'s';if(!t)return sp;if(kind==='tf'||kind==='nb')return p.wide?(sp==='l'?'m':sp==='m'?'s':'n'):sp==='l'?'s':'n';if(kind==='nl')return tier==='stretch'?(sp==='l'?'s':'n'):sp==='l'?'m':sp==='m'?'s':'n';if(kind==='cg')return sp==='l'?'s':'n';if(kind==='tape'||kind==='area'||kind==='fs'||kind==='xy')return tier==='stretch'&&sp!=='l'?'n':sp==='l'?'s':'n';return sp==='l'?'m':sp}
 function toolFor(p,tier,kind){if(!kind||kind==='off')return '';
+  if(kind==='tf'){if(!TF_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=tfSpec(p);return sp?tfHTML(sp,tier):''}
+  if(kind==='nb'){if(!NB_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=nbSpec(p);return sp?nbHTML(sp,tier):''}
   if(kind==='xy'){if(!XY_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=xySpec(p);return sp?xyHTML(sp,tier):''}
   if(kind==='fs'){if(!FS_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=fsSpec(p);return sp?fsHTML(sp,tier):''}
   if(kind==='area'){if(!AREA_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=areaInfer(p);return sp?areaHTML(sp,tier):''}
@@ -3709,7 +3746,7 @@ function sheetHTML(std,tier,d,o){
   const frames=q=>false&&ell&&ELL_CUE.test(q.replace(/<[^>]+>/g,''))?`<div class="frames"><b>Start with</b>${(FRAMES[std.code]||FRAMES_DEFAULT).map(f=>`“${f}”`).join(' &nbsp;or&nbsp; ')}</div>`:'';
   const plain=(p)=>{if(!(ell&&tier.id==='support'&&p.wide))return p.q;const parts=p.q.split(/(?<=[.?!])\s+(?=[A-Z])/);if(parts.length<2)return p.q;return parts.map(x=>`<span class="sl${/\?\s*$/.test(x)?' sq':''}">${x}</span>`).join('')};
   const ch=d.challenge?`<div class="chal"><h3>${im?'Are you ready for more?':'Think deeper'}</h3><p>${d.challenge.q}</p>${frames(d.challenge.q)}<div class="pw l"></div><div class="pa">${d.challenge.a}</div></div>`:'';
-  const li=cgCap(d.probs,tier.id,o.tools).map(p=>`${p.sec?`<li class="rvh"><small>${o.set==='ny'?nyCode(p.sec.code).replace('NY-',''):p.sec.code}</small>${p.sec.title}</li>`:''}<li class="pr${p.wide?' wide':''}${p.wide&&(o.tools==='cg'||o.tools==='tape'||o.tools==='area'||o.tools==='fs'||o.tools==='xy')&&!p.model&&toolFor(p,tier.id,o.tools)?' side':''}"><div class="pq">${p.tag?`<span class="tag">${p.tag}</span>`:''}${plain(p)}${im&&p.aline&&!/explain/i.test(p.q)?' Explain or show your reasoning.':''}</div>${frames(p.q)}${p.model?`<div class="pm">${p.model}</div>`:toolFor(p,tier.id,o.tools)?`<div class="pm ptool">${toolFor(p,tier.id,o.tools)}</div>`:''}${p.hint&&tier.id==='support'?`<div class="ph"><span>Hint</span>${p.hint}</div>`:''}<div class="pw ${pwFor(p,tier.id,o.tools)}"></div>${p.aline?`<div class="aline">Answer:<span class="line"></span></div>`:''}<div class="pa">${p.a}</div></li>`).join('');
+  const li=cgCap(d.probs,tier.id,o.tools).map(p=>`${p.sec?`<li class="rvh"><small>${o.set==='ny'?nyCode(p.sec.code).replace('NY-',''):p.sec.code}</small>${p.sec.title}</li>`:''}<li class="pr${p.wide?' wide':''}${(p.wide&&/^(cg|tape|area|fs|xy|tf|nb)$/.test(o.tools)||o.tools==='nb'||o.tools==='tf')&&!p.model&&toolFor(p,tier.id,o.tools)?' side'+(p.wide?'':' nbs'):''}"><div class="pq">${p.tag?`<span class="tag">${p.tag}</span>`:''}${plain(p)}${im&&p.aline&&!/explain/i.test(p.q)?' Explain or show your reasoning.':''}</div>${frames(p.q)}${p.model?`<div class="pm">${p.model}</div>`:toolFor(p,tier.id,o.tools)?`<div class="pm ptool">${toolFor(p,tier.id,o.tools)}</div>`:''}${p.hint&&tier.id==='support'?`<div class="ph"><span>Hint</span>${p.hint}</div>`:''}<div class="pw ${pwFor(p,tier.id,o.tools)}"></div>${p.aline?`<div class="aline">Answer:<span class="line"></span></div>`:''}<div class="pa">${p.a}</div></li>`).join('');
   const warm='';const unusedWarm=d.warm?`<div class="warm"><h3>Warm-up: ${d.warm.type}</h3><p>${d.warm.prompt}</p>${d.warm.text?`<p style="color:inherit">${d.warm.text}</p>`:''}${d.warm.model?`<div class="pm">${d.warm.model}</div><div class="pw m"></div>`:''}${d.warm.items?`<ol class="tf${d.warm.items.some(i=>i.q.replace(/<[^>]+>/g,'').length>24)?' long':''}">${d.warm.items.map(i=>`<li><span class="eq">${i.q.replace(/^<span class="eq">|<\/span>$/g,'')}</span><span class="pa">${i.a}</span></li>`).join('')}</ol>`:''}</div>`:'';
   const c=o.cool?d.cool:null,cool=c?`<div class="cool"><h3>Cool-down</h3><div class="pq">${c.q}${c.aline?' Explain or show your reasoning.':''}</div>${c.model?`<div class="pm">${c.model}</div>`:''}<div class="pw"></div><div class="pa">${c.a}</div></div>`:'';
   return `<article class="sheet t-${tier.id}${o.key?' key':''}" aria-label="${tier.name} worksheet">
