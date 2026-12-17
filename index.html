@@ -418,7 +418,7 @@ sup .box{width:.75em;height:.8em;vertical-align:baseline}
       <label class="toggle" for="opt-guide">Guided example (Support) <input type="checkbox" id="opt-guide"></label>
       <label class="toggle" for="opt-vocab">Key words <input type="checkbox" id="opt-vocab"></label>
       <label class="toggle" for="opt-cool">Cool-down <input type="checkbox" id="opt-cool"></label>
-      <div class="field toolf"><label for="opt-tool">Tools</label><select id="opt-tool"><option value="off">None</option><option value="rt">Ratio table</option><option value="dnl">Double number line</option><option value="tape">Tape diagram</option><option value="pct">Percent bar</option><option value="nl">Number line</option><option value="cg">Coordinate grid</option><option value="area">Area model</option><option value="fs">Fraction strips</option><option value="xy">x-y table</option><option value="tf">Ten frame</option><option value="nb">Number bond</option></select><p class="note" id="toolnote"></p></div>
+      <div class="field toolf"><label for="opt-tool">Tools</label><select id="opt-tool"><option value="off">None</option><option value="rt">Ratio table</option><option value="dnl">Double number line</option><option value="tape">Tape diagram</option><option value="pct">Percent bar</option><option value="nl">Number line</option><option value="cg">Coordinate grid</option><option value="area">Area model</option><option value="fs">Fraction strips</option><option value="xy">x-y table</option><option value="tf">Ten frame</option><option value="nb">Number bond</option><option value="hc">Hundred chart</option></select><p class="note" id="toolnote"></p></div>
     </div>
 
 
@@ -922,10 +922,35 @@ function nbHTML(f,tier){if(tier==='stretch')return blankTool('Draw a number bond
   px.forEach(x=>{s+=`<line x1="${cx+(x-cx)*.28}" y1="${r+2+r*.95}" x2="${x+(cx-x)*.22}" y2="${H-r-2-r*.8}" class="stk" style="stroke-width:1.3"/><circle cx="${x}" cy="${H-r-2}" r="${r}" class="un"/>`});
   s+=`<text x="${cx}" y="${r+8}" text-anchor="middle" class="svt"${fs(f.whole)}>${lab(f.whole)}</text>`;f.parts.forEach((v,i)=>{s+=`<text x="${px[i]}" y="${H-r+4}" text-anchor="middle" class="svt"${fs(v)}>${lab(v)}</text>`});
   return `<svg class="mdl nbm" viewBox="0 0 ${W} ${H}" style="width:${(W/17).toFixed(2)}em" role="img" aria-label="Number bond">${s}</svg>`}
-function cgCap(probs,tier,kind){if(kind!=='cg')return probs;const fit=probs.map((p,i)=>!p.model&&toolFor(p,tier,'cg')?i:-1).filter(i=>i>=0),K=tier==='stretch'?3:4;if(fit.length<=K)return probs;
+/* hundred chart tool: a piece of the chart covering the problem's numbers */
+const HC_STD='1.NBT.A.1 1.NBT.C.4 1.NBT.C.5 1.NBT.C.6 2.NBT.A.2 2.NBT.B.8'.split(' ');
+HC_STD.forEach(c=>{(TOOL_KINDS[c]=TOOL_KINDS[c]||[]).push('hc')});
+TOOL_NAMES.hc='hundred chart';
+function hcSpec(p){const t=tTxt(p.q).replace(/\s+/g,' ').trim(),at=String(p.a).replace(/<[^>]+>/g,' ');let lo,hi,given=[];
+  const f=/[+−]/.test(t)&&!/Count|Fill in/.test(t)?factInfer(p):null;
+  if(f&&f.parts.length===2){const v=[f.parts[0],f.parts[1],f.whole];const ans=parseFloat(at.replace(/,/g,''));const i=v.indexOf('?');if(i<0||!Number.isFinite(ans))return null;v[i]=String(ans);const[a,b,w]=v.map(Number);
+    if(f.take||/−/.test(t)){lo=b;hi=w}else{lo=Math.max(a,b)===w?Math.min(a,b):a;hi=w}given=[f.take||/−/.test(t)?w:a]}
+  else if(/Count|Fill in|10 more|10 less|100 more|100 less|hundred chart/i.test(t)){
+    const s=t.replace(/\b10 (more|less)\b/g,'').replace(/\b100 (more|less)\b/g,'').replace(/by \d+s/g,'').replace(/\d+ times?/g,'');
+    given=(s.match(/\d+/g)||[]).map(Number);const all=given.concat((at.replace(/\d+ times?/g,'').match(/\d+/g)||[]).map(Number));if(!all.length)return null;lo=Math.min(...all);hi=Math.max(...all);
+    if(/100 (more|less)/.test(t))return null}
+  else return null;
+  if(!(lo>=0&&hi>=lo))return null;lo=Math.max(lo,1);const r0=Math.floor((lo-1)/10),r1=Math.floor((hi-1)/10);if(r1-r0>4)return null;
+  return{r0,rows:r1-r0+1,given:given.filter(g=>g>=lo&&g<=hi)}}
+function hcHTML(sp,tier){const cw=26,ch=19,W=cw*10+2,H=ch*sp.rows+2;let s='';
+  for(let r=0;r<sp.rows;r++)for(let c=0;c<10;c++){const n=(sp.r0+r)*10+c+1,x=1+c*cw,y=1+r*ch,g=sp.given.includes(n);
+    const show=tier==='support'||g&&(tier==='onlevel'||n===sp.given[0])||tier==='onlevel'&&c===0;
+    s+=`<rect x="${x}" y="${y}" width="${cw}" height="${ch}" class="${g&&tier!=='stretch'?'sh1':'un'}" style="stroke-width:1"/>`+(show?`<text x="${x+cw/2}" y="${y+ch/2+4.5}" text-anchor="middle" class="svt"${n>99?' style="font-size:11px"':''}>${n}</text>`:'')}
+  return `<svg class="mdl hcm" viewBox="0 0 ${W} ${H}" style="width:${(W/17).toFixed(2)}em" role="img" aria-label="Hundred chart">${s}</svg>`}
+function cgCap(probs,tier,kind){if(kind==='hc'){const r=probs.map(p=>{const sp=!p.model&&HC_STD.includes(p.sc||(p.src&&p.src.code))&&hcSpec(p);return sp?sp.rows:0}),drop=new Set(),B=probs.length;
+    const cost=()=>{let c=0,k=0;while(k<probs.length){const a=drop.has(k)?0:r[k];if(probs[k].wide||k+1>=probs.length||probs[k+1].wide){c+=a;k++}else{c+=Math.max(a,drop.has(k+1)?0:r[k+1]);k+=2}}return c};
+    while(cost()>B){let m=-1;r.forEach((v,k)=>{if(v&&!drop.has(k)&&(m<0||v>r[m]))m=k});if(m<0)break;drop.add(m)}
+    return probs.map((p,i)=>drop.has(i)?{...p,_nocg:true}:p)}
+  if(kind!=='cg')return probs;const fit=probs.map((p,i)=>!p.model&&toolFor(p,tier,'cg')?i:-1).filter(i=>i>=0),K=tier==='stretch'?3:4;if(fit.length<=K)return probs;
   const keep=new Set(Array.from({length:K},(_,i)=>fit[Math.floor(i*fit.length/K)]));return probs.map((p,i)=>fit.includes(i)&&!keep.has(i)?{...p,_nocg:true}:p)}
-function pwFor(p,tier,kind){const t=toolFor(p,tier,kind),sp=p.space||'s';if(!t)return sp;if(kind==='tf'||kind==='nb')return p.wide?(sp==='l'?'m':sp==='m'?'s':'n'):sp==='l'?'s':'n';if(kind==='nl')return tier==='stretch'?(sp==='l'?'s':'n'):sp==='l'?'m':sp==='m'?'s':'n';if(kind==='cg')return sp==='l'?'s':'n';if(kind==='tape'||kind==='area'||kind==='fs'||kind==='xy')return tier==='stretch'&&sp!=='l'?'n':sp==='l'?'s':'n';return sp==='l'?'m':sp}
+function pwFor(p,tier,kind){const t=toolFor(p,tier,kind),sp=p.space||'s';if(!t)return sp;if(kind==='hc')return sp==='l'?'s':'n';if(kind==='tf'||kind==='nb')return p.wide?(sp==='l'?'m':sp==='m'?'s':'n'):sp==='l'?'s':'n';if(kind==='nl')return tier==='stretch'?(sp==='l'?'s':'n'):sp==='l'?'m':sp==='m'?'s':'n';if(kind==='cg')return sp==='l'?'s':'n';if(kind==='tape'||kind==='area'||kind==='fs'||kind==='xy')return tier==='stretch'&&sp!=='l'?'n':sp==='l'?'s':'n';return sp==='l'?'m':sp}
 function toolFor(p,tier,kind){if(!kind||kind==='off')return '';
+  if(kind==='hc'){if(p._nocg||!HC_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=hcSpec(p);return sp?hcHTML(sp,tier):''}
   if(kind==='tf'){if(!TF_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=tfSpec(p);return sp?tfHTML(sp,tier):''}
   if(kind==='nb'){if(!NB_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=nbSpec(p);return sp?nbHTML(sp,tier):''}
   if(kind==='xy'){if(!XY_STD.includes(p.sc||(p.src&&p.src.code)))return '';const sp=xySpec(p);return sp?xyHTML(sp,tier):''}
